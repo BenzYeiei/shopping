@@ -1,0 +1,32 @@
+# Angular
+store-shop/node_modules/
+store-shop/dist/
+store-shop/.angular/cache/
+store-shop/tmp/
+store-shop/out-tsc/
+store-shop/coverage/
+
+# Spring Boot
+shopping/target/
+shopping/.mvn/wrapper/maven-wrapper.jar
+shopping/HELP.md
+
+# PostgreSQL data
+postgres/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/
+
+# OS
+.DS_Store
+Thumbs.db
