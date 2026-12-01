@@ -38,27 +38,29 @@ function Get-SavedPid {
 }
 
 function Stop-Server {
-    if (-not (Test-Path $PidFile)) {
-        Write-Host "No PID file found. Server may not be running." -ForegroundColor Yellow
-        return
+    # Kill Java process on port 8080 (any TCP state)
+    $javaPid = (Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue).OwningProcess | Select-Object -First 1
+    if ($javaPid) {
+        Stop-Process -Id $javaPid -Force -ErrorAction SilentlyContinue
+        Write-Host "Java process stopped (PID $javaPid)" -ForegroundColor Red
     }
 
-    $targetPid = Get-SavedPid
-    if (-not $targetPid) {
-        Write-Host "PID file is empty. Cleaning up." -ForegroundColor Yellow
+    # Kill the Maven wrapper process saved in PID file
+    if (Test-Path $PidFile) {
+        $targetPid = Get-SavedPid
+        if ($targetPid) {
+            $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
+            if ($proc) {
+                Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
+                Write-Host "Server stopped (PID $targetPid)" -ForegroundColor Red
+            }
+        }
         Remove-Item $PidFile -ErrorAction SilentlyContinue
-        return
     }
 
-    $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
-    if ($proc) {
-        Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
-        Write-Host "Server stopped (PID $targetPid)" -ForegroundColor Red
-    } else {
-        Write-Host "Process $targetPid not found. Cleaning up PID file." -ForegroundColor Yellow
+    if (-not $javaPid -and -not (Test-Path $PidFile)) {
+        Write-Host "No running server found." -ForegroundColor Yellow
     }
-
-    Remove-Item $PidFile -ErrorAction SilentlyContinue
 }
 
 function Show-Status {

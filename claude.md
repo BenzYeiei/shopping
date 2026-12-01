@@ -40,6 +40,27 @@ mvnw.cmd test -Dtest=ShoppingApplicationTests#contextLoads
 mvnw.cmd compile
 ```
 
+### Run as Background Service
+
+**Windows** — ใช้ `server.ps1` จาก `shopping/` directory:
+
+```powershell
+.\server.ps1 start    # start server ใน background
+.\server.ps1 stop     # stop server
+.\server.ps1 status   # ตรวจสอบสถานะ
+.\server.ps1 log      # ดู log realtime
+```
+
+**Linux** — ใช้ `server.sh` จาก `shopping/` directory:
+
+```bash
+chmod +x server.sh    # ให้สิทธิ์ครั้งแรกครั้งเดียว
+./server.sh start
+./server.sh stop
+./server.sh status
+./server.sh log
+```
+
 ## Dependencies
 
 **Main:**
@@ -63,6 +84,11 @@ Lombok annotation processing is explicitly configured in `maven-compiler-plugin`
 ```
 shopping/
 ├── pom.xml
+├── server.ps1                               # Windows: start/stop/log server
+├── server.sh                                # Linux: start/stop/log server
+├── logs/                                    # สร้างอัตโนมัติตอน start (gitignored)
+│   ├── app.log                              # log ปัจจุบัน
+│   └── app.pid                              # PID ของ process ที่รันอยู่
 └── src/
     ├── main/
     │   ├── java/com/kritsanas/shopping/
@@ -73,6 +99,24 @@ shopping/
         └── java/com/kritsanas/shopping/
             └── ShoppingApplicationTests.java
 ```
+
+## Logging
+
+Log ถูกเขียนลงไฟล์โดย Logback อัตโนมัติ — ดูรายละเอียดได้ที่ `tutorial/logging.md`
+
+- Log file: `shopping/logs/app.log`
+- Rotate: ทุกวัน หรือเมื่อขนาดถึง 10MB
+- เก็บไฟล์เก่า: 7 ไฟล์ (compress เป็น `.gz`)
+- Level: `INFO` ทั่วไป, `DEBUG` สำหรับ `com.kritsanas.shopping`
+
+## Tutorial
+
+เอกสารอธิบายการทำงานของระบบอยู่ใน `tutorial/`:
+
+| ไฟล์ | เนื้อหา |
+|---|---|
+| `tutorial/authen.md` | โครงสร้างและ flow ของระบบ Authentication (JWT) |
+| `tutorial/logging.md` | การตั้งค่า Logging และการใช้ server script |
 
 ## Docker
 

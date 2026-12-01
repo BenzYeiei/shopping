@@ -20,7 +20,7 @@
 
 # master
 ใส่ค่า true หรือ false เท่านั้น
-- false
+- true
 
 # skip
 ดูค่าจาก # master
@@ -31,21 +31,21 @@
   - @PostMapping, @PutMapping, @DeleteMapping ใน api
 
 # table name
-- products
+- images
 
 # model name
-- Product
+- Image
 
 # column name
-- name: String
-- description: String
-- price: BigDecimal
-- stock: Integer
-- imageUrl: String
+- filename: String
+- contentType: String
+- data: byte[]
+- width: Integer
+- height: Integer
 
 # relation
 รูปแบบ: {annotation} {Type} {fieldName} → {target_table}
-- @ManyToOne Category category → categories
+-
 
 # api path
-- /v1/products
+- /v1/images

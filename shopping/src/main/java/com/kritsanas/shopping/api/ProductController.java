@@ -21,9 +21,9 @@ public class ProductController {
         return productService.readAll();
     }
 
-    @GetMapping("/{id}")
-    public ProductResponse readOne(@PathVariable Long id) {
-        return productService.readOne(id);
+    @GetMapping("/{code}")
+    public ProductResponse readOne(@PathVariable String code) {
+        return productService.readOne(code);
     }
 
     @PostMapping

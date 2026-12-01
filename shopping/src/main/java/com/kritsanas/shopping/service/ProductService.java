@@ -7,17 +7,28 @@ import com.kritsanas.shopping.jpa.CategoryRepository;
 import com.kritsanas.shopping.jpa.ProductRepository;
 import com.kritsanas.shopping.model.category.Category;
 import com.kritsanas.shopping.model.product.Product;
+import com.kritsanas.shopping.service.tool.CreateTool;
+import com.kritsanas.shopping.service.tool.UpdateTool;
+import com.kritsanas.shopping.service.tool.DeleteTool;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ProductService {
 
+    private static final String CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+    private static final int CODE_LENGTH = 11;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final CreateTool createTool;
+    private final UpdateTool updateTool;
+    private final DeleteTool deleteTool;
 
     public List<ProductResponse> readAll() {
         return productRepository.findAll().stream()
@@ -25,14 +36,16 @@ public class ProductService {
                 .toList();
     }
 
-    public ProductResponse readOne(Long id) {
-        Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found: " + id));
+    public ProductResponse readOne(String code) {
+        Product product = productRepository.findByCode(code)
+                .orElseThrow(() -> new RuntimeException("Product not found: " + code));
         return toResponse(product);
     }
 
     public void create(ProductRequest request) {
-        productRepository.save(toModel(request));
+        Product product = toModel(request);
+        createTool.stamp(product);
+        productRepository.save(product);
     }
 
     public void update(Long id, ProductRequest request) {
@@ -44,18 +57,20 @@ public class ProductService {
         product.setStock(request.getStock());
         product.setImageUrl(request.getImageUrl());
         product.setCategory(findCategory(request.getCategoryId()));
+        updateTool.stamp(product);
         productRepository.save(product);
     }
 
     public void delete(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + id));
-        product.setActiveFlag(false);
+        deleteTool.stamp(product);
         productRepository.save(product);
     }
 
     private Product toModel(ProductRequest request) {
         return Product.builder()
+                .code(generateCode())
                 .name(request.getName())
                 .description(request.getDescription())
                 .price(request.getPrice())
@@ -65,9 +80,22 @@ public class ProductService {
                 .build();
     }
 
+    private String generateCode() {
+        String code;
+        do {
+            StringBuilder sb = new StringBuilder(CODE_LENGTH);
+            for (int i = 0; i < CODE_LENGTH; i++) {
+                sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
+            }
+            code = sb.toString();
+        } while (productRepository.existsByCode(code));
+        return code;
+    }
+
     private ProductResponse toResponse(Product product) {
         return ProductResponse.builder()
                 .id(product.getId())
+                .code(product.getCode())
                 .name(product.getName())
                 .description(product.getDescription())
                 .price(product.getPrice())

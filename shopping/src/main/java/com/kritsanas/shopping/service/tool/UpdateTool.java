@@ -1,0 +1,26 @@
+package com.kritsanas.shopping.service.tool;
+
+import com.kritsanas.shopping.jpa.UserRepository;
+import com.kritsanas.shopping.model.common.BaseModel;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+
+@Component
+@RequiredArgsConstructor
+public class UpdateTool {
+
+    private final UserRepository userRepository;
+
+    public void stamp(BaseModel model) {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        Long userId = userRepository.findByUsername(username)
+                .map(u -> u.getId())
+                .orElse(null);
+
+        model.setUpdatedDate(LocalDateTime.now());
+        model.setUpdatedBy(userId);
+    }
+}

@@ -18,6 +18,9 @@ import java.math.BigDecimal;
 @Table(name = "products")
 public class Product extends BaseModel {
 
+    @Column(name = "code", unique = true, nullable = false, length = 11)
+    private String code;
+
     @Column(name = "name")
     private String name;
 
@@ -30,7 +33,7 @@ public class Product extends BaseModel {
     @Column(name = "stock")
     private Integer stock;
 
-    @Column(name = "image_url")
+    @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
     @ManyToOne

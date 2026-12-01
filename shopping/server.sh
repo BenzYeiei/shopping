@@ -5,6 +5,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PID_FILE="$SCRIPT_DIR/logs/app.pid"
 LOG_FILE="$SCRIPT_DIR/logs/app.log"
+MVN_LOG="$SCRIPT_DIR/logs/mvn.log"
 
 start_server() {
     if [ -f "$PID_FILE" ]; then
@@ -18,7 +19,7 @@ start_server() {
     mkdir -p "$SCRIPT_DIR/logs"
 
     nohup "$SCRIPT_DIR/mvnw" spring-boot:run \
-        > "$LOG_FILE" 2>&1 &
+        > "$MVN_LOG" 2>&1 &
 
     echo $! > "$PID_FILE"
     echo "Server started (PID $!)"
@@ -27,20 +28,28 @@ start_server() {
 }
 
 stop_server() {
-    if [ ! -f "$PID_FILE" ]; then
-        echo "No PID file found. Server may not be running."
-        return
+    # Kill Java process listening on port 8080
+    java_pid=$(lsof -ti:8080 2>/dev/null || true)
+    if [ -n "$java_pid" ]; then
+        kill -9 "$java_pid" 2>/dev/null || true
+        echo "Java process stopped (PID $java_pid)"
     fi
 
-    target_pid=$(cat "$PID_FILE")
-    if kill -0 "$target_pid" 2>/dev/null; then
-        kill "$target_pid"
-        echo "Server stopped (PID $target_pid)"
-    else
-        echo "Process $target_pid not found. Cleaning up PID file."
+    # Kill Maven wrapper from PID file
+    if [ -f "$PID_FILE" ]; then
+        target_pid=$(cat "$PID_FILE")
+        if kill -0 "$target_pid" 2>/dev/null; then
+            kill "$target_pid" 2>/dev/null || true
+            echo "Server stopped (PID $target_pid)"
+        else
+            echo "Process $target_pid not found. Cleaning up PID file."
+        fi
+        rm -f "$PID_FILE"
     fi
 
-    rm -f "$PID_FILE"
+    if [ -z "${java_pid:-}" ] && [ ! -f "$PID_FILE" ]; then
+        echo "No running server found."
+    fi
 }
 
 show_status() {
@@ -68,13 +77,25 @@ tail_log() {
     tail -f -n 50 "$LOG_FILE"
 }
 
+build_cc() {
+    echo "Running clean compile..."
+    "$SCRIPT_DIR/mvnw" clean compile
+}
+
+build_ci() {
+    echo "Running clean install..."
+    "$SCRIPT_DIR/mvnw" clean install
+}
+
 case "${1:-log}" in
-    start)  start_server ;;
-    stop)   stop_server ;;
-    status) show_status ;;
-    log)    tail_log ;;
+    start)    start_server ;;
+    stop)     stop_server ;;
+    status)   show_status ;;
+    log)      tail_log ;;
+    build-cc) build_cc ;;
+    build-ci) build_ci ;;
     *)
-        echo "Usage: $0 {start|stop|status|log}"
+        echo "Usage: $0 {start|stop|status|log|build-cc|build-ci}"
         exit 1
         ;;
 esac

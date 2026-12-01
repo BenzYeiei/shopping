@@ -7,6 +7,9 @@ import com.kritsanas.shopping.jpa.RoleRepository;
 import com.kritsanas.shopping.jpa.UserRepository;
 import com.kritsanas.shopping.model.role.Role;
 import com.kritsanas.shopping.model.user.User;
+import com.kritsanas.shopping.service.tool.CreateTool;
+import com.kritsanas.shopping.service.tool.UpdateTool;
+import com.kritsanas.shopping.service.tool.DeleteTool;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -23,6 +26,9 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CreateTool createTool;
+    private final UpdateTool updateTool;
+    private final DeleteTool deleteTool;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -50,6 +56,7 @@ public class UserService implements UserDetailsService {
     public void create(UserRequest request) {
         User user = toModel(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
+        createTool.stamp(user);
         userRepository.save(user);
     }
 
@@ -60,13 +67,14 @@ public class UserService implements UserDetailsService {
         user.setPassword(request.getPassword());
         user.setEmail(request.getEmail());
         user.setRole(findRole(request.getRoleId()));
+        updateTool.stamp(user);
         userRepository.save(user);
     }
 
     public void delete(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found: " + id));
-        user.setActiveFlag(false);
+        deleteTool.stamp(user);
         userRepository.save(user);
     }
 

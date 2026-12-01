@@ -1,0 +1,119 @@
+@if (loading()) {
+  <div class="min-h-screen flex items-center justify-center">
+    <p class="text-gray-400 text-sm">Loading...</p>
+  </div>
+} @else if (notFound() || !product()) {
+  <div class="min-h-screen flex items-center justify-center flex-col gap-3">
+    <p class="text-gray-500">Product not found.</p>
+    <a routerLink="/" class="text-sm text-indigo-600 hover:underline">← Back to home</a>
+  </div>
+} @else {
+  <div class="max-w-4xl mx-auto px-6 py-8">
+    <div class="flex items-center justify-between mb-6">
+      <a routerLink="/" class="text-sm text-indigo-600 hover:underline">← Back</a>
+      @if (authService.isAdmin() && !editing()) {
+        <button
+          (click)="startEdit()"
+          class="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700"
+        >
+          Edit
+        </button>
+      }
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8">
+      <div class="rounded-lg overflow-hidden bg-gray-100 aspect-square">
+        @if (product()!.imageUrl) {
+          <img [src]="product()!.imageUrl" [alt]="product()!.name" class="w-full h-full object-cover" />
+        } @else {
+          <div class="w-full h-full flex items-center justify-center text-gray-300 text-6xl">📦</div>
+        }
+      </div>
+
+      @if (!editing()) {
+        <div class="flex flex-col gap-4">
+          @if (product()!.category) {
+            <span class="text-xs text-indigo-600 font-medium uppercase tracking-wide">
+              {{ product()!.category!.name }}
+            </span>
+          }
+          <h1 class="text-2xl font-bold text-gray-900">{{ product()!.name }}</h1>
+          @if (product()!.description) {
+            <p class="text-gray-600 text-sm leading-relaxed">{{ product()!.description }}</p>
+          }
+          <div class="text-3xl font-semibold text-indigo-600">
+            ฿{{ product()!.price | number: '1.2-2' }}
+          </div>
+          <div class="text-sm text-gray-500">
+            Stock: <span class="font-medium text-gray-700">{{ product()!.stock }}</span>
+          </div>
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Name <span class="text-red-500">*</span></label>
+            <input formControlName="name" type="text"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            @if (form.controls.name.invalid && form.controls.name.touched) {
+              <p class="text-red-500 text-xs mt-1">Name is required</p>
+            }
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea formControlName="description" rows="2"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Price <span class="text-red-500">*</span></label>
+              <input formControlName="price" type="number" min="0" step="0.01"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              @if (form.controls.price.invalid && form.controls.price.touched) {
+                <p class="text-red-500 text-xs mt-1">Valid price required</p>
+              }
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Stock <span class="text-red-500">*</span></label>
+              <input formControlName="stock" type="number" min="0"
+                class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              @if (form.controls.stock.invalid && form.controls.stock.touched) {
+                <p class="text-red-500 text-xs mt-1">Valid stock required</p>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Category <span class="text-red-500">*</span></label>
+            <select formControlName="categoryId"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option [value]="null">Select category</option>
+              @for (cat of categories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.name }}</option>
+              }
+            </select>
+            @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
+              <p class="text-red-500 text-xs mt-1">Category is required</p>
+            }
+          </div>
+
+          @if (error()) {
+            <p class="text-red-500 text-sm">{{ error() }}</p>
+          }
+
+          <div class="flex gap-3 pt-2">
+            <button type="submit" [disabled]="saving()"
+              class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+            <button type="button" (click)="cancelEdit()"
+              class="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50">
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+}

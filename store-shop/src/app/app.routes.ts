@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./home/home').then((m) => m.HomeComponent),
   },
   {
+    path: 'products/:code',
+    canActivate: [authGuard],
+    loadComponent: () => import('./product/product-detail/product-detail').then((m) => m.ProductDetailComponent),
+  },
+  {
     path: 'sign-in',
     canActivate: [guestGuard],
     loadComponent: () => import('./auth/sign-in/sign-in').then((m) => m.SignInComponent),

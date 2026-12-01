@@ -6,6 +6,17 @@ export interface CategoryItem {
   name: string;
 }
 
+export interface ProductItem {
+  id: number;
+  code: string;
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  imageUrl: string | null;
+  category: CategoryItem | null;
+}
+
 export interface ProductRequest {
   name?: string | null;
   description?: string | null;
@@ -18,6 +29,18 @@ export interface ProductRequest {
 @Injectable({ providedIn: 'root' })
 export class ProductService {
   private http = inject(HttpClient);
+
+  getAll() {
+    return this.http.get<ProductItem[]>('/v1/products');
+  }
+
+  getOne(code: string) {
+    return this.http.get<ProductItem>(`/v1/products/${code}`);
+  }
+
+  update(id: number, request: ProductRequest) {
+    return this.http.put(`/v1/products/${id}`, request);
+  }
 
   create(request: ProductRequest) {
     return this.http.post('/v1/products', request);

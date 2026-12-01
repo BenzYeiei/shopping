@@ -10,6 +10,7 @@ store-shop/coverage/
 shopping/target/
 shopping/.mvn/wrapper/maven-wrapper.jar
 shopping/HELP.md
+shopping/logs/
 
 # PostgreSQL data
 postgres/
