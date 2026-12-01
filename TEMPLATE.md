@@ -31,19 +31,21 @@
   - @PostMapping, @PutMapping, @DeleteMapping ใน api
 
 # table name
-- users
+- products
 
 # model name
-- User
+- Product
 
 # column name
-- username: String
-- password: String
-- email: String
+- name: String
+- description: String
+- price: BigDecimal
+- stock: Integer
+- imageUrl: String
 
 # relation
 รูปแบบ: {annotation} {Type} {fieldName} → {target_table}
-- @ManyToOne Role role → roles
+- @ManyToOne Category category → categories
 
 # api path
-- /v1/users
+- /v1/products

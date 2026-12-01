@@ -34,6 +34,7 @@ export class SignInComponent {
     this.authService.login(username!, password!).subscribe({
       next: (res) => {
         localStorage.setItem('token', res.token);
+        if (res.roleId != null) localStorage.setItem('roleId', String(res.roleId));
         this.router.navigate(['/']);
       },
       error: () => {

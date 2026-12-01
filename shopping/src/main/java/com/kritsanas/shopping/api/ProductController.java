@@ -1,0 +1,46 @@
+package com.kritsanas.shopping.api;
+
+import com.kritsanas.shopping.dto.request.ProductRequest;
+import com.kritsanas.shopping.dto.response.ProductResponse;
+import com.kritsanas.shopping.service.ProductService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/v1/products")
+@RequiredArgsConstructor
+public class ProductController {
+
+    private final ProductService productService;
+
+    @GetMapping
+    public List<ProductResponse> readAll() {
+        return productService.readAll();
+    }
+
+    @GetMapping("/{id}")
+    public ProductResponse readOne(@PathVariable Long id) {
+        return productService.readOne(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public void create(@RequestBody ProductRequest request) {
+        productService.create(request);
+    }
+
+    @PutMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void update(@PathVariable Long id, @RequestBody ProductRequest request) {
+        productService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        productService.delete(id);
+    }
+}

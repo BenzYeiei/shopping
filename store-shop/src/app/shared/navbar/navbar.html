@@ -3,11 +3,137 @@
 
   <div class="flex items-center gap-6">
     <a routerLink="/" class="text-sm text-gray-600 hover:text-gray-900">Home</a>
-    <button
-      (click)="logout()"
-      class="text-sm text-red-500 hover:text-red-700"
-    >
+
+    @if (authService.isAdmin()) {
+      <button
+        (click)="openModal()"
+        class="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700"
+      >
+        + Create Product
+      </button>
+    }
+
+    <button (click)="logout()" class="text-sm text-red-500 hover:text-red-700">
       Logout
     </button>
   </div>
 </nav>
+
+@if (showModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+    <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+        <h2 class="text-base font-semibold text-gray-900">Create Product</h2>
+        <button (click)="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="px-6 py-4 space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Name <span class="text-red-500">*</span></label>
+          <input
+            formControlName="name"
+            type="text"
+            class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Product name"
+          />
+          @if (form.controls.name.invalid && form.controls.name.touched) {
+            <p class="text-red-500 text-xs mt-1">Name is required</p>
+          }
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+          <textarea
+            formControlName="description"
+            rows="2"
+            class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Product description"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Price <span class="text-red-500">*</span></label>
+            <input
+              formControlName="price"
+              type="number"
+              min="0"
+              step="0.01"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="0.00"
+            />
+            @if (form.controls.price.invalid && form.controls.price.touched) {
+              <p class="text-red-500 text-xs mt-1">Valid price required</p>
+            }
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Stock <span class="text-red-500">*</span></label>
+            <input
+              formControlName="stock"
+              type="number"
+              min="0"
+              class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="0"
+            />
+            @if (form.controls.stock.invalid && form.controls.stock.touched) {
+              <p class="text-red-500 text-xs mt-1">Valid stock required</p>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Image</label>
+          <label class="flex flex-col items-center justify-center w-full border-2 border-dashed border-gray-300 rounded-md cursor-pointer hover:border-indigo-400 overflow-hidden">
+            @if (imagePreview()) {
+              <img [src]="imagePreview()!" class="w-full h-32 object-cover" />
+            } @else {
+              <div class="py-4 flex flex-col items-center text-gray-400 text-sm gap-1">
+                <span class="text-2xl">📁</span>
+                <span>Click to browse image</span>
+              </div>
+            }
+            <input type="file" accept="image/*" class="hidden" (change)="onFileSelected($event)" />
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">Category <span class="text-red-500">*</span></label>
+          <select
+            formControlName="categoryId"
+            class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option [value]="null">Select category</option>
+            @for (cat of categories(); track cat.id) {
+              <option [value]="cat.id">{{ cat.name }}</option>
+            }
+          </select>
+          @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
+            <p class="text-red-500 text-xs mt-1">Category is required</p>
+          }
+        </div>
+
+        @if (error()) {
+          <p class="text-red-500 text-sm">{{ error() }}</p>
+        }
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            [disabled]="loading()"
+            class="px-4 py-2 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {{ loading() ? 'Creating...' : 'Create' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

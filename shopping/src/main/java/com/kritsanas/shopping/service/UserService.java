@@ -96,6 +96,12 @@ public class UserService implements UserDetailsService {
                 .build();
     }
 
+    public Long getRoleIdByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> user.getRole() != null ? user.getRole().getId() : null)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+    }
+
     private Role findRole(Long roleId) {
         return roleRepository.findById(roleId)
                 .orElseThrow(() -> new RuntimeException("Role not found: " + roleId));

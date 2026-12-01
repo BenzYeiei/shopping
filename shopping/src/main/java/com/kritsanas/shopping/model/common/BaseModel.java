@@ -29,17 +29,17 @@ public abstract class BaseModel {
     private LocalDateTime createdDate;
 
     @Column(name = "created_by")
-    private String createdBy;
+    private Long createdBy;
 
     @Column(name = "updated_date")
     private LocalDateTime updatedDate;
 
     @Column(name = "updated_by")
-    private String updatedBy;
+    private Long updatedBy;
 
     @Column(name = "deleted_date")
     private LocalDateTime deletedDate;
 
     @Column(name = "deleted_by")
-    private String deletedBy;
+    private Long deletedBy;
 }
