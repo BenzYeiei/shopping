@@ -109,6 +109,21 @@ Log ถูกเขียนลงไฟล์โดย Logback อัตโน�
 - เก็บไฟล์เก่า: 7 ไฟล์ (compress เป็น `.gz`)
 - Level: `INFO` ทั่วไป, `DEBUG` สำหรับ `com.kritsanas.shopping`
 
+## nginx (Frontend)
+
+ใช้ `nginx.ps1` จาก `nginx/` directory แทน `ng serve` สำหรับสภาพแวดล้อมที่ไม่ใช่ dev:
+
+```powershell
+.\nginx.ps1 start    # copy config แล้ว start nginx
+.\nginx.ps1 stop     # stop nginx
+.\nginx.ps1 status   # ตรวจสอบสถานะ
+.\nginx.ps1 reload   # copy config แล้ว reload (ไม่ต้อง restart)
+.\nginx.ps1 log      # ดู nginx error log realtime
+.\nginx.ps1 deploy   # ng build Angular
+```
+
+nginx อยู่ที่ `W:\nginx-1.31.10\` — ดูรายละเอียดได้ที่ `tutorial/nginx.md`
+
 ## Tutorial
 
 เอกสารอธิบายการทำงานของระบบอยู่ใน `tutorial/`:
@@ -117,6 +132,7 @@ Log ถูกเขียนลงไฟล์โดย Logback อัตโน�
 |---|---|
 | `tutorial/authen.md` | โครงสร้างและ flow ของระบบ Authentication (JWT) |
 | `tutorial/logging.md` | การตั้งค่า Logging และการใช้ server script |
+| `tutorial/nginx.md` | การติดตั้งและใช้งาน nginx สำหรับ frontend |
 
 ## Docker
 

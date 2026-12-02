@@ -7,11 +7,43 @@ param(
 $PidFile = "$PSScriptRoot\logs\app.pid"
 $LogFile = "$PSScriptRoot\logs\app.log"
 
+function Get-SavedPid {
+    $raw = (Get-Content $PidFile -ErrorAction SilentlyContinue).Trim()
+    if (-not $raw) { return $null }
+    return $raw
+}
+
+function Get-JavaPid {
+    (Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue).OwningProcess | Select-Object -First 1
+}
+
+function Show-ProcessStatus {
+    $mvnPid  = Get-SavedPid
+    $javaPid = Get-JavaPid
+
+    $mvnProc  = if ($mvnPid)  { Get-Process -Id $mvnPid  -ErrorAction SilentlyContinue } else { $null }
+    $javaProc = if ($javaPid) { Get-Process -Id $javaPid -ErrorAction SilentlyContinue } else { $null }
+
+    if ($mvnProc) {
+        Write-Host "  Maven  : RUNNING (PID $mvnPid)"  -ForegroundColor Green
+    } else {
+        Write-Host "  Maven  : STOPPED" -ForegroundColor Red
+        if ($mvnPid) { Remove-Item $PidFile -ErrorAction SilentlyContinue }
+    }
+
+    if ($javaProc) {
+        Write-Host "  Java   : RUNNING (PID $javaPid, port 8080)" -ForegroundColor Green
+    } else {
+        Write-Host "  Java   : STOPPED (port 8080 not in use)" -ForegroundColor Red
+    }
+}
+
 function Start-Server {
     if (Test-Path $PidFile) {
         $existingPid = Get-Content $PidFile
         if (Get-Process -Id $existingPid -ErrorAction SilentlyContinue) {
-            Write-Host "Server is already running (PID $existingPid)" -ForegroundColor Yellow
+            Write-Host "Server is already running:" -ForegroundColor Yellow
+            Show-ProcessStatus
             return
         }
     }
@@ -23,66 +55,46 @@ function Start-Server {
         -WorkingDirectory $PSScriptRoot `
         -RedirectStandardOutput "logs\mvn.log" `
         -RedirectStandardError "logs\mvn-err.log" `
-        -PassThru -NoNewWindow
+        -PassThru -WindowStyle Hidden
 
     $proc.Id | Out-File -FilePath $PidFile -Encoding utf8
-    Write-Host "Server started (PID $($proc.Id))" -ForegroundColor Green
+    Write-Host "Server starting..." -ForegroundColor Green
+    Write-Host "  Maven  : RUNNING (PID $($proc.Id))" -ForegroundColor Green
+    Write-Host "  Java   : starting (check with './server.ps1 status')" -ForegroundColor Yellow
     Write-Host "Log: $LogFile"
-    Write-Host "Run './server.ps1 log' to tail the log"
-}
-
-function Get-SavedPid {
-    $raw = (Get-Content $PidFile -ErrorAction SilentlyContinue).Trim()
-    if (-not $raw) { return $null }
-    return $raw
 }
 
 function Stop-Server {
-    # Kill Java process on port 8080 (any TCP state)
-    $javaPid = (Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue).OwningProcess | Select-Object -First 1
+    $stopped = $false
+
+    $javaPid = Get-JavaPid
     if ($javaPid) {
         Stop-Process -Id $javaPid -Force -ErrorAction SilentlyContinue
-        Write-Host "Java process stopped (PID $javaPid)" -ForegroundColor Red
+        Write-Host "  Java   : STOPPED (PID $javaPid)" -ForegroundColor Red
+        $stopped = $true
     }
 
-    # Kill the Maven wrapper process saved in PID file
     if (Test-Path $PidFile) {
         $targetPid = Get-SavedPid
         if ($targetPid) {
             $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
             if ($proc) {
                 Stop-Process -Id $targetPid -Force -ErrorAction SilentlyContinue
-                Write-Host "Server stopped (PID $targetPid)" -ForegroundColor Red
+                Write-Host "  Maven  : STOPPED (PID $targetPid)" -ForegroundColor Red
+                $stopped = $true
             }
         }
         Remove-Item $PidFile -ErrorAction SilentlyContinue
     }
 
-    if (-not $javaPid -and -not (Test-Path $PidFile)) {
+    if (-not $stopped) {
         Write-Host "No running server found." -ForegroundColor Yellow
     }
 }
 
 function Show-Status {
-    if (-not (Test-Path $PidFile)) {
-        Write-Host "Status: STOPPED" -ForegroundColor Red
-        return
-    }
-
-    $targetPid = Get-SavedPid
-    if (-not $targetPid) {
-        Write-Host "Status: STOPPED (empty PID file)" -ForegroundColor Yellow
-        Remove-Item $PidFile -ErrorAction SilentlyContinue
-        return
-    }
-
-    $proc = Get-Process -Id $targetPid -ErrorAction SilentlyContinue
-    if ($proc) {
-        Write-Host "Status: RUNNING (PID $targetPid)" -ForegroundColor Green
-    } else {
-        Write-Host "Status: STOPPED (stale PID file)" -ForegroundColor Yellow
-        Remove-Item $PidFile -ErrorAction SilentlyContinue
-    }
+    Write-Host "Server status:" -ForegroundColor Cyan
+    Show-ProcessStatus
 }
 
 function Tail-Log {

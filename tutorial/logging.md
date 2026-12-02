@@ -103,18 +103,59 @@ Spring Boot ใช้ **SizeAndTimeBasedRollingPolicy** โดย default:
 
 ```powershell
 # ทำงานจาก shopping/ directory
-.\server.ps1 start    # start server ใน background
-.\server.ps1 stop     # stop server
-.\server.ps1 status   # ตรวจสอบว่า server รันอยู่หรือเปล่า
-.\server.ps1 log      # ดู log realtime (Ctrl+C เพื่อหยุดดู)
+.\server.ps1 start      # start server ใน background
+.\server.ps1 stop       # stop server
+.\server.ps1 status     # ตรวจสอบสถานะทั้ง Maven และ Java process
+.\server.ps1 log        # ดู log realtime (Ctrl+C เพื่อหยุดดู)
+.\server.ps1 build-cc   # clean compile (ตรวจสอบ error โดยไม่ต้อง run)
+.\server.ps1 build-ci   # clean install (build + test)
 ```
 
-การทำงานภายใน:
+#### รายละเอียดแต่ละ command
+
+**`start`** — รัน Maven wrapper ใน background ด้วย `-WindowStyle Hidden` ทำให้ process แยกจาก terminal จริงๆ ปิด PowerShell window แล้ว server ยังทำงานต่อ บันทึก PID ของ Maven ไว้ที่ `logs/app.pid`
 
 ```
-start → Start-Process cmd.exe รัน mvnw.cmd ใน background → บันทึก PID
-stop  → อ่าน PID → หยุด Java child process (WMI) → หยุด cmd.exe parent → ลบ PID file
-log   → Get-Content -Wait -Tail 50
+  Maven  : RUNNING (PID 30624)
+  Java   : starting (check with './server.ps1 status')
+```
+
+> Java process เริ่มช้ากว่า Maven เล็กน้อย เพราะต้อง compile และ load Spring context ก่อน
+
+**`status`** — แสดงสถานะแยกกัน 2 process:
+
+```
+Server status:
+  Maven  : RUNNING (PID 30624)           ← Maven wrapper (mvnw.cmd)
+  Java   : RUNNING (PID 31616, port 8080) ← Spring Boot app จริง
+```
+
+Maven เป็น parent process ที่ launch Java เป็น child — ถ้า Maven รันอยู่แต่ Java ไม่รัน แสดงว่า app กำลัง start หรือ crash ไปแล้ว
+
+**`stop`** — หยุดทั้งสอง process:
+
+```
+  Java   : STOPPED (PID 31616)
+  Maven  : STOPPED (PID 30624)
+```
+
+ค้นหา Java จาก port 8080 (`Get-NetTCPConnection`) และ Maven จาก PID file จากนั้นลบ `app.pid`
+
+**`log`** — `Get-Content -Wait -Tail 50` แสดง 50 บรรทัดล่าสุดแล้ว stream realtime กด Ctrl+C เพื่อหยุดดู (server ยังทำงานต่อ)
+
+**`build-cc`** — `mvnw.cmd clean compile` ใช้ตรวจ compile error ระหว่าง dev โดยไม่ต้อง start server
+
+**`build-ci`** — `mvnw.cmd clean install` build ทั้งหมดพร้อมรัน test
+
+#### การทำงานภายใน
+
+```
+start    → Start-Process -WindowStyle Hidden mvnw.cmd → บันทึก Maven PID
+stop     → Get-NetTCPConnection :8080 → Stop Java → อ่าน PID file → Stop Maven → ลบ PID file
+status   → ตรวจ Maven PID (Get-Process) + ตรวจ Java (Get-NetTCPConnection :8080)
+log      → Get-Content -Wait -Tail 50
+build-cc → mvnw.cmd clean compile
+build-ci → mvnw.cmd clean install
 ```
 
 ### Linux — `server.sh`
@@ -143,8 +184,8 @@ log   → tail -f -n 50 logs/app.log
 | | Windows (`server.ps1`) | Linux (`server.sh`) |
 |---|---|---|
 | Background | `Start-Process -WindowStyle Hidden` | `nohup ... &` |
-| ตรวจสอบ process | `Get-Process -Id` | `kill -0 $pid` |
-| หยุด process | WMI หา child + `Stop-Process` | `kill $pid` (SIGTERM) |
+| ตรวจสอบ process | `Get-Process -Id` + `Get-NetTCPConnection` | `kill -0 $pid` |
+| หยุด process | `Stop-Process` Java (port 8080) + Maven (PID file) | `kill $pid` (SIGTERM) |
 | ดู log realtime | `Get-Content -Wait` | `tail -f` |
 | Maven wrapper | `mvnw.cmd` | `mvnw` |
 
