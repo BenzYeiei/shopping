@@ -1,5 +1,4 @@
 
-
 # rule
 - class ของไฟล์ model ต้อง extends BaseModel(model/common/BaseModel.java)
 - model ต้องมี annotation @Entity และ @Table(name = "{table_name}")
@@ -20,7 +19,7 @@
 
 # master
 ใส่ค่า true หรือ false เท่านั้น
-- true
+- false
 
 # skip
 ดูค่าจาก # master
@@ -31,21 +30,20 @@
   - @PostMapping, @PutMapping, @DeleteMapping ใน api
 
 # table name
-- images
+- orders
 
 # model name
-- Image
+- Order
 
 # column name
-- filename: String
-- contentType: String
-- data: byte[]
-- width: Integer
-- height: Integer
+- code: String (gen เมื่อสร้าง เหมือน Product)
+- totalAmount: BigDecimal
+- totalQuantity: Integer
 
 # relation
 รูปแบบ: {annotation} {Type} {fieldName} → {target_table}
--
+- @ManyToOne User user → users
+- @OneToMany List<OrderDetail> items → order_details
 
 # api path
-- /v1/images
+- /v1/orders

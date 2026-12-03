@@ -21,7 +21,6 @@ public class Image extends BaseModel {
     @Column(name = "content_type")
     private String contentType;
 
-    @Lob
     @Column(name = "data", columnDefinition = "BYTEA")
     private byte[] data;
 
