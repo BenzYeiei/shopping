@@ -235,6 +235,66 @@ Security beans ที่ต้อง mock ใน controller test ทุกไฟ
 
 ใช้ `@WithMockUser` บน test method ที่ต้องการ authenticated context
 
+## Angular Unit Testing
+
+Test runner: **Vitest** — รันจาก `store-shop/` directory
+
+```bash
+ng test --watch=false
+ng test --watch=false --include="**/auth.service.spec.ts"
+```
+
+### Pattern แต่ละ Layer
+
+**Service** — `provideHttpClient()` + `provideHttpClientTesting()`
+
+```typescript
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+  service = TestBed.inject(AuthService);
+  http = TestBed.inject(HttpTestingController);
+  localStorage.clear();
+});
+afterEach(() => { http.verify(); localStorage.clear(); });
+```
+
+**Guard** — Guard เป็น function ต้องใช้ `TestBed.runInInjectionContext()`
+
+```typescript
+const result = TestBed.runInInjectionContext(() => authGuard());
+```
+
+**Interceptor** — ใส่ใน `withInterceptors([...])`
+
+```typescript
+providers: [
+  provideHttpClient(withInterceptors([authInterceptor])),
+  provideHttpClientTesting(),
+  provideRouter([]),
+]
+```
+
+### Spy — Vitest
+
+```typescript
+vi.spyOn(router, 'navigate').mockResolvedValue(true);  // ต้อง mock เสมอ ไม่งั้น NG04002
+vi.spyOn(service, 'isTokenExpiringSoon').mockReturnValue(true);
+expect(spy).toHaveBeenCalledWith(['/sign-in']);
+```
+
+### Helper — JWT จำลอง
+
+```typescript
+function makeToken(expOffsetMs: number): string {
+  const exp = Math.floor((Date.now() + expOffsetMs) / 1000);
+  return `h.${btoa(JSON.stringify({ sub: 'u', exp }))}.s`;
+}
+// makeToken(5 * 60 * 1000)  → เหลือ 5 นาที (ใกล้หมด)
+// makeToken(-1000)           → หมดอายุแล้ว
+```
+
 ## Deploy Plan (planned, not implemented)
 
 - Jenkins อยู่บนเครื่องแยก (same network)
