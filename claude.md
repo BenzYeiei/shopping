@@ -45,8 +45,9 @@ mvnw.cmd compile
 **Windows** — ใช้ `server.ps1` จาก `shopping/` directory:
 
 ```powershell
-.\server.ps1 start      # start server ใน background
+.\server.ps1 start      # start server ใน background (auto-kill process เดิมถ้าค้างอยู่)
 .\server.ps1 stop       # stop server
+.\server.ps1 restart    # stop + start ในขั้นตอนเดียว
 .\server.ps1 status     # ตรวจสอบสถานะ (Maven + Java)
 .\server.ps1 log        # ดู log realtime
 .\server.ps1 build-cc   # clean compile
@@ -81,6 +82,37 @@ chmod +x server.sh    # ให้สิทธิ์ครั้งแรกค�
 
 Lombok annotation processing is explicitly configured in `maven-compiler-plugin` for both `compile` and `test-compile` phases.
 
+## Role System
+
+| roleId | Name | สิทธิ์ |
+|---|---|---|
+| 1 | USER | admin-level — เห็น Orders, Sale, Create Product |
+| 2 | ADMIN | super admin — ทุกอย่างของ role=1 + Create User |
+| 3 | CUSTOMER | ดูได้เฉพาะ Home และ Product Detail |
+
+DataInitializer insert role ตามลำดับ → id 1=USER, 2=ADMIN, 3=CUSTOMER
+
+**Angular AuthService:**
+- `isAdmin()` → `roleId === 1 || roleId === 2`
+- `isSuperAdmin()` → `roleId === 2`
+
+**Angular Route Guards:**
+| Guard | ไฟล์ | เงื่อนไข | ใช้กับ route |
+|---|---|---|---|
+| `authGuard` | `auth/auth.guard.ts` | login แล้ว | home, product detail |
+| `staffGuard` | `auth/staff.guard.ts` | `isAdmin()` (role 1,2) | orders, sale |
+| `adminGuard` | `auth/admin.guard.ts` | `isSuperAdmin()` (role 2) | users/create |
+| `guestGuard` | `auth/guest.guard.ts` | ไม่ได้ login | sign-in, sign-up |
+
+**Backend Security (SecurityConfig):**
+| Endpoint | สิทธิ์ |
+|---|---|
+| `POST /auth/register` | public — สร้างได้เฉพาะ customer (roleId=3 ถูก force) |
+| `POST /v1/users` | `ROLE_ADMIN` เท่านั้น (role=2) |
+| `GET /v1/images/**` | public |
+| `/auth/**` | public |
+| ทุก endpoint อื่น | authenticated |
+
 ## Architecture
 
 ```
@@ -91,23 +123,41 @@ Lombok annotation processing is explicitly configured in `maven-compiler-plugin`
 │   └── nginx.ps1                            # Windows: start/stop/reload/deploy nginx
 ├── store-shop/                              # Angular frontend
 │   ├── proxy.conf.json                      # dev proxy (/v1, /auth → localhost:8080)
-│   └── src/
+│   └── src/app/
+│       ├── auth/                            # guards + sign-in/sign-up + auth.service
+│       │   ├── auth.guard.ts                # login แล้ว
+│       │   ├── staff.guard.ts               # isAdmin() — role 1,2
+│       │   ├── admin.guard.ts               # isSuperAdmin() — role 2 only
+│       │   └── guest.guard.ts               # ไม่ได้ login
+│       ├── home/                            # product list + search + category filter
+│       ├── product/product-detail/          # product detail
+│       ├── order/                           # order-list + order-detail
+│       ├── sale/                            # sale POS page
+│       ├── user/create-user/                # admin-only create user page
+│       └── shared/navbar/                   # navbar component
 └── shopping/                                # Spring Boot backend
     ├── pom.xml
-    ├── server.ps1                           # Windows: start/stop/log server
+    ├── server.ps1                           # Windows: start/stop/log server (stop kills all PIDs on :8080)
     ├── server.sh                            # Linux: start/stop/log server
     ├── logs/                                # สร้างอัตโนมัติตอน start (gitignored)
     │   ├── app.log                          # log ปัจจุบัน
     │   └── app.pid                          # PID ของ process ที่รันอยู่
-    └── src/
-        ├── main/
-        │   ├── java/com/kritsanas/shopping/
-        │   │   └── ShoppingApplication.java  # Entry point (@SpringBootApplication)
-        │   └── resources/
-        │       └── application.yaml          # Spring config
-        └── test/
-            └── java/com/kritsanas/shopping/
-                └── ShoppingApplicationTests.java
+    └── src/main/java/com/kritsanas/shopping/
+        ├── api/                             # REST controllers
+        ├── config/                          # Security, JWT filter, DataInitializer
+        ├── dto/request|response/            # DTOs
+        ├── jpa/                             # Spring Data repositories
+        ├── model/                           # JPA entities (extends BaseModel)
+        │   ├── common/BaseModel.java        # id, activeFlag, createdBy/Date, updatedBy/Date
+        │   ├── user/, role/, product/
+        │   ├── order/Order.java             # orders table — code, totalAmount, totalQuantity, confirmed
+        │   └── order/OrderDetail.java       # order_details — quantity, unitPrice, subtotal
+        └── service/
+            ├── tool/CreateTool.java         # stamp BaseModel fields จาก SecurityContextHolder
+            ├── tool/UpdateTool.java
+            ├── tool/DeleteTool.java
+            ├── OrderService.java            # confirmed=false ถ้า customer สร้าง
+            └── OrderDetailService.java      # deduct stock + recalculate order totals
 ```
 
 ## Logging
