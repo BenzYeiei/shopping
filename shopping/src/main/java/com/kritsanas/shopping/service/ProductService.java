@@ -5,12 +5,14 @@ import com.kritsanas.shopping.dto.response.CategoryResponse;
 import com.kritsanas.shopping.dto.response.ProductResponse;
 import com.kritsanas.shopping.jpa.CategoryRepository;
 import com.kritsanas.shopping.jpa.ProductRepository;
+import com.kritsanas.shopping.jpa.UserRepository;
 import com.kritsanas.shopping.model.category.Category;
 import com.kritsanas.shopping.model.product.Product;
 import com.kritsanas.shopping.service.tool.CreateTool;
 import com.kritsanas.shopping.service.tool.UpdateTool;
 import com.kritsanas.shopping.service.tool.DeleteTool;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -26,12 +28,15 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final UserRepository userRepository;
     private final CreateTool createTool;
     private final UpdateTool updateTool;
     private final DeleteTool deleteTool;
 
     public List<ProductResponse> readAll() {
+        boolean admin = isAdmin();
         return productRepository.findAll().stream()
+                .filter(p -> admin || Boolean.TRUE.equals(p.getActiveFlag()))
                 .map(this::toResponse)
                 .toList();
     }
@@ -39,6 +44,9 @@ public class ProductService {
     public ProductResponse readOne(String code) {
         Product product = productRepository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("Product not found: " + code));
+        if (!Boolean.TRUE.equals(product.getActiveFlag()) && !isAdmin()) {
+            throw new RuntimeException("Product not found: " + code);
+        }
         return toResponse(product);
     }
 
@@ -124,5 +132,13 @@ public class ProductService {
     private Category findCategory(Long categoryId) {
         return categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + categoryId));
+    }
+
+    private boolean isAdmin() {
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) return false;
+        return userRepository.findByUsername(auth.getName())
+                .map(u -> u.getRole() != null && (u.getRole().getId() == 1L || u.getRole().getId() == 2L))
+                .orElse(false);
     }
 }

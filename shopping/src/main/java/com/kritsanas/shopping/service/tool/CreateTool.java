@@ -15,10 +15,11 @@ public class CreateTool {
     private final UserRepository userRepository;
 
     public void stamp(BaseModel model) {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        Long userId = userRepository.findByUsername(username)
+        var auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = (auth != null) ? auth.getName() : null;
+        Long userId = (username != null) ? userRepository.findByUsername(username)
                 .map(u -> u.getId())
-                .orElse(null);
+                .orElse(null) : null;
 
         model.setActiveFlag(true);
         model.setCreatedDate(LocalDateTime.now());

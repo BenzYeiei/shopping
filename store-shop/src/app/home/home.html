@@ -2,32 +2,103 @@
   <div class="min-h-screen flex items-center justify-center">
     <p class="text-gray-400 text-sm">Loading...</p>
   </div>
-} @else if (products().length === 0) {
-  <div class="min-h-screen flex items-center justify-center">
-    <p class="text-gray-400 text-sm">No products yet.</p>
-  </div>
 } @else {
-  <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
-      @for (product of products(); track product.id) {
-        <a [routerLink]="['/products', product.code]" class="group rounded-lg border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-          <div class="aspect-square bg-gray-100 overflow-hidden">
-            @if (product.imageUrl) {
-              <img
-                [src]="product.imageUrl"
-                [alt]="product.name"
-                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-            } @else {
-              <div class="w-full h-full flex items-center justify-center text-gray-300 text-4xl">📦</div>
-            }
-          </div>
-          <div class="p-3">
-            <p class="text-sm font-medium text-gray-900 truncate">{{ product.name }}</p>
-            <p class="text-sm text-indigo-600 mt-0.5">฿{{ product.price | number: '1.2-2' }}</p>
-          </div>
-        </a>
-      }
+  <!-- Hero Banner -->
+  <div class="bg-indigo-600 text-white">
+    <div class="max-w-6xl mx-auto px-6 py-12 text-center">
+      <h1 class="text-3xl font-bold mb-2">สินค้าทั้งหมด</h1>
+      <p class="text-indigo-200 text-sm">เลือกสินค้าที่คุณชื่นชอบ</p>
     </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <!-- Search & Filter -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6">
+      <div class="relative flex-1">
+        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">🔍</span>
+        <input
+          type="text"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          placeholder="ค้นหาสินค้า..."
+          class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+    </div>
+
+    <!-- Category Chips -->
+    @if (categories().length > 0) {
+      <div class="flex flex-wrap gap-2 mb-6">
+        <button
+          (click)="selectedCategory.set(null)"
+          [class]="selectedCategory() === null
+            ? 'px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white'
+            : 'px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200'"
+        >
+          ทั้งหมด
+        </button>
+        @for (cat of categories(); track cat.id) {
+          <button
+            (click)="selectedCategory.set(cat.id)"
+            [class]="selectedCategory() === cat.id
+              ? 'px-3 py-1 rounded-full text-xs font-medium bg-indigo-600 text-white'
+              : 'px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200'"
+          >
+            {{ cat.name }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Product Count -->
+    <p class="text-xs text-gray-400 mb-4">{{ filteredProducts().length }} รายการ</p>
+
+    <!-- Product Grid -->
+    @if (filteredProducts().length === 0) {
+      <div class="py-20 text-center text-gray-400 text-sm">ไม่พบสินค้า</div>
+    } @else {
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5">
+        @for (product of filteredProducts(); track product.id) {
+          <a
+            [routerLink]="['/products', product.code]"
+            class="group rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 bg-white flex flex-col"
+          >
+            <!-- Image -->
+            <div class="relative aspect-square bg-gray-50 overflow-hidden">
+              @if (product.imageUrl) {
+                <img
+                  [src]="product.imageUrl"
+                  [alt]="product.name"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              } @else {
+                <div class="w-full h-full flex items-center justify-center text-gray-300 text-5xl">📦</div>
+              }
+
+              <!-- Out of Stock Overlay -->
+              @if (product.stock === 0) {
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
+                  <span class="bg-white text-gray-700 text-xs font-semibold px-2 py-1 rounded">หมด</span>
+                </div>
+              }
+            </div>
+
+            <!-- Info -->
+            <div class="p-3 flex flex-col flex-1 gap-1">
+              @if (product.category) {
+                <span class="text-xs text-indigo-500 font-medium">{{ product.category.name }}</span>
+              }
+              <p class="text-sm font-medium text-gray-900 truncate">{{ product.name }}</p>
+              <div class="mt-auto pt-2 flex items-center justify-between">
+                <span class="text-sm font-semibold text-indigo-600">฿{{ product.price | number: '1.2-2' }}</span>
+                @if (product.stock > 0) {
+                  <span class="text-xs text-gray-400">เหลือ {{ product.stock }}</span>
+                }
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+    }
   </div>
 }

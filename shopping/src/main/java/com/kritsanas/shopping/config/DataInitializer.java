@@ -15,9 +15,11 @@ public class DataInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (roleRepository.count() == 0) {
+        if (!roleRepository.existsByName("USER"))
             roleRepository.save(Role.builder().name("USER").description("Regular user").activeFlag(true).build());
+        if (!roleRepository.existsByName("ADMIN"))
             roleRepository.save(Role.builder().name("ADMIN").description("Administrator").activeFlag(true).build());
-        }
+        if (!roleRepository.existsByName("CUSTOMER"))
+            roleRepository.save(Role.builder().name("CUSTOMER").description("Customer").activeFlag(true).build());
     }
 }

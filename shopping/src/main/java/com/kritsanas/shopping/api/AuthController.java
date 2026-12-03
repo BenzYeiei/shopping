@@ -1,6 +1,7 @@
 package com.kritsanas.shopping.api;
 
 import com.kritsanas.shopping.dto.request.LoginRequest;
+import com.kritsanas.shopping.dto.request.UserRequest;
 import com.kritsanas.shopping.dto.response.LoginResponse;
 import com.kritsanas.shopping.service.JwtService;
 import com.kritsanas.shopping.service.UserService;
@@ -21,6 +22,13 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final UserService userService;
     private final JwtService jwtService;
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void register(@RequestBody UserRequest request) {
+        request.setRoleId(3L);
+        userService.create(request);
+    }
 
     @GetMapping("/refresh")
     public LoginResponse refresh(@org.springframework.security.core.annotation.AuthenticationPrincipal

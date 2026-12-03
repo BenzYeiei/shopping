@@ -1,0 +1,94 @@
+@if (loading()) {
+  <div class="min-h-screen flex items-center justify-center">
+    <p class="text-gray-400 text-sm">Loading...</p>
+  </div>
+} @else if (notFound() || !order()) {
+  <div class="min-h-screen flex items-center justify-center flex-col gap-3">
+    <p class="text-gray-500">Order not found.</p>
+    <a routerLink="/orders" class="text-sm text-indigo-600 hover:underline">← Back to orders</a>
+  </div>
+} @else {
+  <div class="max-w-4xl mx-auto px-6 py-8">
+
+    <a routerLink="/orders" class="text-sm text-indigo-600 hover:underline">← Orders</a>
+
+    <!-- Header Card -->
+    <div class="mt-5 bg-white rounded-xl border border-gray-200 p-6 flex flex-wrap gap-6 items-start">
+      <div class="flex-1 min-w-0">
+        <p class="text-xs text-gray-400 mb-1">Order Code</p>
+        <p class="text-2xl font-mono font-bold text-indigo-600">{{ order()!.code }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 mb-1">ผู้สั่ง</p>
+        <p class="text-sm font-medium text-gray-800">{{ order()!.username ?? '-' }}</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 mb-1">จำนวน</p>
+        <p class="text-sm font-medium text-gray-800">{{ order()!.totalQuantity ?? '-' }} ชิ้น</p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 mb-1">ยอดรวม</p>
+        <p class="text-lg font-bold text-indigo-600">
+          {{ order()!.totalAmount != null ? ('฿' + (order()!.totalAmount! | number: '1.2-2')) : '-' }}
+        </p>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 mb-1">สถานะ</p>
+        @if (order()!.confirmed) {
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">Confirmed</span>
+        } @else {
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Pending</span>
+        }
+      </div>
+    </div>
+
+    <!-- Items -->
+    <div class="mt-5 bg-white rounded-xl border border-gray-200 overflow-hidden">
+      @if (!order()!.items || order()!.items.length === 0) {
+        <div class="py-16 text-center text-gray-400 text-sm">ไม่มีรายการสินค้า</div>
+      } @else {
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-gray-100 text-xs text-gray-400 uppercase tracking-wide">
+              <th class="text-left px-5 py-3 font-medium">สินค้า</th>
+              <th class="text-center px-4 py-3 font-medium">จำนวน</th>
+              <th class="text-right px-4 py-3 font-medium">ราคา/ชิ้น</th>
+              <th class="text-right px-5 py-3 font-medium">รวม</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of order()!.items; track item.id) {
+              <tr class="border-b border-gray-50">
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-3">
+                    @if (item.product?.imageUrl) {
+                      <img [src]="item.product!.imageUrl!" class="w-10 h-10 rounded object-cover flex-shrink-0" />
+                    } @else {
+                      <div class="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-300 flex-shrink-0">📦</div>
+                    }
+                    <div>
+                      <p class="font-medium text-gray-900">{{ item.product?.name ?? '-' }}</p>
+                      <p class="text-xs text-gray-400">{{ item.product?.code ?? '' }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ item.quantity }}</td>
+                <td class="px-4 py-3 text-right text-gray-500">฿{{ item.unitPrice | number: '1.2-2' }}</td>
+                <td class="px-5 py-3 text-right font-semibold text-gray-900">฿{{ item.subtotal | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="bg-gray-50">
+              <td colspan="3" class="px-5 py-3 text-sm text-gray-500 text-right font-medium">ยอดรวมทั้งหมด</td>
+              <td class="px-5 py-3 text-right text-base font-bold text-indigo-600">
+                {{ order()!.totalAmount != null ? ('฿' + (order()!.totalAmount! | number: '1.2-2')) : '-' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      }
+    </div>
+
+  </div>
+}

@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("start", "stop", "log", "status", "build-cc", "build-ci")]
+    [ValidateSet("start", "stop", "restart", "log", "status", "build-cc", "build-ci")]
     [string]$Command = "log"
 )
 
@@ -8,7 +8,7 @@ $PidFile = "$PSScriptRoot\logs\app.pid"
 $LogFile = "$PSScriptRoot\logs\app.log"
 
 function Get-SavedPid {
-    $raw = (Get-Content $PidFile -ErrorAction SilentlyContinue).Trim()
+    $raw = [string](Get-Content $PidFile -ErrorAction SilentlyContinue)
     if (-not $raw) { return $null }
     return $raw
 }
@@ -39,13 +39,25 @@ function Show-ProcessStatus {
 }
 
 function Start-Server {
+    # kill ทุก process ที่ค้างอยู่บน port 8080 ก่อน start ใหม่
+    $pids = (Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue).OwningProcess |
+            Sort-Object -Unique
+    foreach ($p in $pids) {
+        Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
+        Write-Host "  Java   : killed stale process (PID $p)" -ForegroundColor Yellow
+    }
+    if ($pids.Count -gt 0) { Start-Sleep -Milliseconds 500 }
+
     if (Test-Path $PidFile) {
-        $existingPid = Get-Content $PidFile
-        if (Get-Process -Id $existingPid -ErrorAction SilentlyContinue) {
-            Write-Host "Server is already running:" -ForegroundColor Yellow
-            Show-ProcessStatus
-            return
+        $existingPid = Get-SavedPid
+        if ($existingPid) {
+            $proc = Get-Process -Id $existingPid -ErrorAction SilentlyContinue
+            if ($proc) {
+                Stop-Process -Id $existingPid -Force -ErrorAction SilentlyContinue
+                Write-Host "  Maven  : killed stale process (PID $existingPid)" -ForegroundColor Yellow
+            }
         }
+        Remove-Item $PidFile -ErrorAction SilentlyContinue
     }
 
     New-Item -ItemType Directory -Force -Path "$PSScriptRoot\logs" | Out-Null
@@ -64,15 +76,20 @@ function Start-Server {
     Write-Host "Log: $LogFile"
 }
 
+function Kill-Port8080 {
+    $pids = (Get-NetTCPConnection -LocalPort 8080 -ErrorAction SilentlyContinue).OwningProcess |
+            Sort-Object -Unique
+    foreach ($p in $pids) {
+        Stop-Process -Id $p -Force -ErrorAction SilentlyContinue
+        Write-Host "  Java   : STOPPED (PID $p)" -ForegroundColor Red
+    }
+    return ($pids.Count -gt 0)
+}
+
 function Stop-Server {
     $stopped = $false
 
-    $javaPid = Get-JavaPid
-    if ($javaPid) {
-        Stop-Process -Id $javaPid -Force -ErrorAction SilentlyContinue
-        Write-Host "  Java   : STOPPED (PID $javaPid)" -ForegroundColor Red
-        $stopped = $true
-    }
+    if (Kill-Port8080) { $stopped = $true }
 
     if (Test-Path $PidFile) {
         $targetPid = Get-SavedPid
@@ -120,6 +137,7 @@ function Build-CI {
 switch ($Command) {
     "start"    { Start-Server }
     "stop"     { Stop-Server }
+    "restart"  { Stop-Server; Start-Sleep -Milliseconds 500; Start-Server }
     "status"   { Show-Status }
     "log"      { Tail-Log }
     "build-cc" { Build-CC }

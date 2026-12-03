@@ -14,7 +14,7 @@ export class AuthService {
   }
 
   register(username: string, email: string, password: string) {
-    return this.http.post('/v1/users', { username, email, password, roleId: 1 });
+    return this.http.post('/auth/register', { username, email, password });
   }
 
   refresh() {
@@ -41,7 +41,24 @@ export class AuthService {
   }
 
   isAdmin(): boolean {
+    const roleId = this.getRoleId();
+    return roleId === 1 || roleId === 2;
+  }
+
+  isSuperAdmin(): boolean {
     return this.getRoleId() === 2;
+  }
+
+  getUsername(): string | null {
+    if (!isPlatformBrowser(this.platformId)) return null;
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.sub ?? null;
+    } catch {
+      return null;
+    }
   }
 
   isTokenExpiringSoon(): boolean {

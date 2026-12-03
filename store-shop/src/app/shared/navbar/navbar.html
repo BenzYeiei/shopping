@@ -2,8 +2,15 @@
   <a routerLink="/" class="text-lg font-semibold text-indigo-600">Store Shop</a>
 
   <div class="flex items-center gap-6">
-    <a routerLink="/" class="text-sm text-gray-600 hover:text-gray-900">Home</a>
 
+    @if (authService.isAdmin()) {
+      <a routerLink="/orders" class="text-sm text-gray-600 hover:text-gray-900">Orders</a>
+      <a routerLink="/sale" class="text-sm text-gray-600 hover:text-gray-900">Sale</a>
+    }
+
+    @if (authService.isSuperAdmin()) {
+      <a routerLink="/users/create" class="text-sm text-gray-600 hover:text-gray-900">Create User</a>
+    }
     @if (authService.isAdmin()) {
       <button
         (click)="openModal()"
@@ -12,6 +19,8 @@
         + Create Product
       </button>
     }
+
+    <span class="text-sm text-gray-500">{{ authService.getUsername() }}</span>
 
     <button (click)="logout()" class="text-sm text-red-500 hover:text-red-700">
       Logout

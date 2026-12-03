@@ -40,12 +40,12 @@ describe('AuthService', () => {
 
   // --- register ---
 
-  it('register ส่ง POST /v1/users พร้อม body', () => {
+  it('register ส่ง POST /auth/register พร้อม body', () => {
     service.register('user', 'user@test.com', 'pass').subscribe();
 
-    const req = http.expectOne('/v1/users');
+    const req = http.expectOne('/auth/register');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ username: 'user', email: 'user@test.com', password: 'pass', roleId: 1 });
+    expect(req.request.body).toEqual({ username: 'user', email: 'user@test.com', password: 'pass' });
     req.flush({});
   });
 
@@ -101,13 +101,18 @@ describe('AuthService', () => {
 
   // --- isAdmin ---
 
+  it('isAdmin คืน true เมื่อ roleId = 1', () => {
+    localStorage.setItem('roleId', '1');
+    expect(service.isAdmin()).toBe(true);
+  });
+
   it('isAdmin คืน true เมื่อ roleId = 2', () => {
     localStorage.setItem('roleId', '2');
     expect(service.isAdmin()).toBe(true);
   });
 
-  it('isAdmin คืน false เมื่อ roleId = 1', () => {
-    localStorage.setItem('roleId', '1');
+  it('isAdmin คืน false เมื่อ roleId = 3', () => {
+    localStorage.setItem('roleId', '3');
     expect(service.isAdmin()).toBe(false);
   });
 
