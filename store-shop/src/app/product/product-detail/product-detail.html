@@ -12,12 +12,23 @@
     <div class="flex items-center justify-between mb-6">
       <a routerLink="/" class="text-sm text-indigo-600 hover:underline">← Back</a>
       @if (authService.isAdmin() && !editing()) {
-        <button
-          (click)="startEdit()"
-          class="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700"
-        >
-          Edit
-        </button>
+        <div class="flex gap-2">
+          <button
+            (click)="openConfirmModal()"
+            [disabled]="toggling()"
+            [class]="product()!.activeFlag
+              ? 'text-sm bg-red-500 text-white px-3 py-1.5 rounded-md hover:bg-red-600 disabled:opacity-50'
+              : 'text-sm bg-green-600 text-white px-3 py-1.5 rounded-md hover:bg-green-700 disabled:opacity-50'"
+          >
+            {{ toggling() ? '...' : (product()!.activeFlag ? 'Disable' : 'Enable') }}
+          </button>
+          <button
+            (click)="startEdit()"
+            class="text-sm bg-indigo-600 text-white px-3 py-1.5 rounded-md hover:bg-indigo-700"
+          >
+            Edit
+          </button>
+        </div>
       }
     </div>
 
@@ -116,4 +127,35 @@
       }
     </div>
   </div>
+
+  @if (showConfirmModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-sm mx-4 p-6">
+        <h2 class="text-base font-semibold text-gray-900 mb-2">
+          {{ product()!.activeFlag ? 'Disable product?' : 'Enable product?' }}
+        </h2>
+        <p class="text-sm text-gray-500 mb-6">
+          {{ product()!.activeFlag
+            ? 'สินค้านี้จะถูกปิดใช้งาน ต้องการดำเนินการต่อหรือไม่?'
+            : 'สินค้านี้จะถูกเปิดใช้งาน ต้องการดำเนินการต่อหรือไม่?' }}
+        </p>
+        <div class="flex justify-end gap-3">
+          <button
+            (click)="cancelToggle()"
+            class="px-4 py-2 text-sm text-gray-700 border border-gray-300 rounded-md hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            (click)="confirmToggle()"
+            [class]="product()!.activeFlag
+              ? 'px-4 py-2 text-sm bg-red-500 text-white rounded-md hover:bg-red-600'
+              : 'px-4 py-2 text-sm bg-green-600 text-white rounded-md hover:bg-green-700'"
+          >
+            {{ product()!.activeFlag ? 'Disable' : 'Enable' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 }

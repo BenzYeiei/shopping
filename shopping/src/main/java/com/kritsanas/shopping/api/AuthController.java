@@ -22,6 +22,18 @@ public class AuthController {
     private final UserService userService;
     private final JwtService jwtService;
 
+    @GetMapping("/refresh")
+    public LoginResponse refresh(@org.springframework.security.core.annotation.AuthenticationPrincipal
+                                 org.springframework.security.core.userdetails.UserDetails userDetails) {
+        if (userDetails == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return LoginResponse.builder()
+                .token(jwtService.generateToken(userDetails))
+                .roleId(userService.getRoleIdByUsername(userDetails.getUsername()))
+                .build();
+    }
+
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) {
         try {

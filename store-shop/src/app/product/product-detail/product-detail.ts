@@ -3,7 +3,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../auth/auth.service';
-import { ProductService, ProductItem, CategoryItem } from '../product.service';
+import { ProductService } from '../product.service';
+import { ProductItem, CategoryItem } from '../product.model';
 
 @Component({
   selector: 'app-product-detail',
@@ -22,6 +23,8 @@ export class ProductDetailComponent implements OnInit {
   notFound = signal(false);
   editing = signal(false);
   saving = signal(false);
+  toggling = signal(false);
+  showConfirmModal = signal(false);
   error = signal('');
 
   form = this.fb.group({
@@ -65,6 +68,31 @@ export class ProductDetailComponent implements OnInit {
 
   cancelEdit() {
     this.editing.set(false);
+  }
+
+  openConfirmModal() {
+    this.showConfirmModal.set(true);
+  }
+
+  cancelToggle() {
+    this.showConfirmModal.set(false);
+  }
+
+  confirmToggle() {
+    this.showConfirmModal.set(false);
+    const p = this.product()!;
+    const newActive = !p.activeFlag;
+    this.toggling.set(true);
+    this.productService.setActive(p.id, newActive).subscribe({
+      next: () => {
+        this.product.update((prev) => prev ? { ...prev, activeFlag: newActive } : prev);
+        this.toggling.set(false);
+      },
+      error: () => {
+        this.error.set('Failed to update status');
+        this.toggling.set(false);
+      },
+    });
   }
 
   save() {

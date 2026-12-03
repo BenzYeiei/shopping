@@ -1,30 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-
-export interface CategoryItem {
-  id: number;
-  name: string;
-}
-
-export interface ProductItem {
-  id: number;
-  code: string;
-  name: string;
-  description: string;
-  price: number;
-  stock: number;
-  imageUrl: string | null;
-  category: CategoryItem | null;
-}
-
-export interface ProductRequest {
-  name?: string | null;
-  description?: string | null;
-  price?: number | null;
-  stock?: number | null;
-  imageUrl?: string | null;
-  categoryId?: number | null;
-}
+import { CategoryItem, ProductItem, ProductRequest } from './product.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProductService {
@@ -48,5 +24,9 @@ export class ProductService {
 
   getCategories() {
     return this.http.get<CategoryItem[]>('/v1/category');
+  }
+
+  setActive(id: number, active: boolean) {
+    return this.http.patch(`/v1/products/${id}/active`, active);
   }
 }

@@ -45,10 +45,12 @@ mvnw.cmd compile
 **Windows** — ใช้ `server.ps1` จาก `shopping/` directory:
 
 ```powershell
-.\server.ps1 start    # start server ใน background
-.\server.ps1 stop     # stop server
-.\server.ps1 status   # ตรวจสอบสถานะ
-.\server.ps1 log      # ดู log realtime
+.\server.ps1 start      # start server ใน background
+.\server.ps1 stop       # stop server
+.\server.ps1 status     # ตรวจสอบสถานะ (Maven + Java)
+.\server.ps1 log        # ดู log realtime
+.\server.ps1 build-cc   # clean compile
+.\server.ps1 build-ci   # clean install
 ```
 
 **Linux** — ใช้ `server.sh` จาก `shopping/` directory:
@@ -82,22 +84,30 @@ Lombok annotation processing is explicitly configured in `maven-compiler-plugin`
 ## Architecture
 
 ```
-shopping/
-├── pom.xml
-├── server.ps1                               # Windows: start/stop/log server
-├── server.sh                                # Linux: start/stop/log server
-├── logs/                                    # สร้างอัตโนมัติตอน start (gitignored)
-│   ├── app.log                              # log ปัจจุบัน
-│   └── app.pid                              # PID ของ process ที่รันอยู่
-└── src/
-    ├── main/
-    │   ├── java/com/kritsanas/shopping/
-    │   │   └── ShoppingApplication.java      # Entry point (@SpringBootApplication)
-    │   └── resources/
-    │       └── application.yaml              # Spring config
-    └── test/
-        └── java/com/kritsanas/shopping/
-            └── ShoppingApplicationTests.java
+(root)/
+├── docker-compose.yml
+├── nginx/
+│   ├── nginx.conf                           # nginx config
+│   └── nginx.ps1                            # Windows: start/stop/reload/deploy nginx
+├── store-shop/                              # Angular frontend
+│   ├── proxy.conf.json                      # dev proxy (/v1, /auth → localhost:8080)
+│   └── src/
+└── shopping/                                # Spring Boot backend
+    ├── pom.xml
+    ├── server.ps1                           # Windows: start/stop/log server
+    ├── server.sh                            # Linux: start/stop/log server
+    ├── logs/                                # สร้างอัตโนมัติตอน start (gitignored)
+    │   ├── app.log                          # log ปัจจุบัน
+    │   └── app.pid                          # PID ของ process ที่รันอยู่
+    └── src/
+        ├── main/
+        │   ├── java/com/kritsanas/shopping/
+        │   │   └── ShoppingApplication.java  # Entry point (@SpringBootApplication)
+        │   └── resources/
+        │       └── application.yaml          # Spring config
+        └── test/
+            └── java/com/kritsanas/shopping/
+                └── ShoppingApplicationTests.java
 ```
 
 ## Logging
@@ -133,6 +143,104 @@ nginx อยู่ที่ `W:\nginx-1.31.10\` — ดูรายละเอ�
 | `tutorial/authen.md` | โครงสร้างและ flow ของระบบ Authentication (JWT) |
 | `tutorial/logging.md` | การตั้งค่า Logging และการใช้ server script |
 | `tutorial/nginx.md` | การติดตั้งและใช้งาน nginx สำหรับ frontend |
+| `tutorial/spring.md` | โครงสร้างและ concept ของ Spring Boot ในโปรเจกต์ |
+| `tutorial/image-urlId.md` | ระบบจัดการ image และ URL ID |
+
+## Unit Testing
+
+### Test Dependencies (pom.xml)
+
+```xml
+<!-- H2 — embedded DB สำหรับ @DataJpaTest -->
+<dependency>
+    <groupId>com.h2database</groupId>
+    <artifactId>h2</artifactId>
+    <scope>test</scope>
+</dependency>
+<!-- Spring Security test — @WithMockUser -->
+<dependency>
+    <groupId>org.springframework.security</groupId>
+    <artifactId>spring-security-test</artifactId>
+    <scope>test</scope>
+</dependency>
+```
+
+### Spring Boot 4.x — Package ที่เปลี่ยน
+
+Spring Boot 4.x ย้าย test annotation ไปอยู่ package ใหม่ ต้องใช้ import ด้านล่างนี้เท่านั้น:
+
+| Annotation | Package |
+|---|---|
+| `@DataJpaTest` | `org.springframework.boot.data.jpa.test.autoconfigure` |
+| `TestEntityManager` | `org.springframework.boot.jpa.test.autoconfigure` |
+| `@WebMvcTest` | `org.springframework.boot.webmvc.test.autoconfigure` |
+| `@MockitoBean` | `org.springframework.test.context.bean.override.mockito` |
+
+> `@MockBean` (Spring Boot 3.x) → `@MockitoBean` (Spring Boot 4.x / Spring Framework 7.x)
+
+### Pattern แต่ละ Layer
+
+**Tool Services** (`@ExtendWith(MockitoExtension.class)`)
+
+`CreateTool` / `UpdateTool` / `DeleteTool` อ่าน username จาก `SecurityContextHolder` — ต้อง mock ก่อนทุก test:
+
+```java
+@BeforeEach
+void setUp() {
+    Authentication auth = mock(Authentication.class);
+    when(auth.getName()).thenReturn("admin");
+    SecurityContextHolder.getContext().setAuthentication(auth);
+}
+
+@AfterEach
+void tearDown() {
+    SecurityContextHolder.clearContext();
+}
+```
+
+**Repository** (`@DataJpaTest`)
+
+ใช้ `TestEntityManager` persist ข้อมูล แล้วเรียก repository method ทดสอบ
+
+**Service** (`@ExtendWith(MockitoExtension.class)`)
+
+Mock repository + tool beans ทั้งหมด ไม่โหลด Spring context
+
+**Controller** (`@WebMvcTest`)
+
+`JwtAuthFilter` เป็น `@Component` ที่ถูก scan และถูกใส่ใน security filter chain — ถ้าไม่ configure ให้ pass through จะไม่มี request ถึง controller เลย:
+
+```java
+@MockitoBean JwtAuthFilter jwtAuthFilter;
+// จำเป็น: mock ต้อง pass request ต่อ ไม่งั้น handler = null
+@BeforeEach
+void setUp() throws Exception {
+    doAnswer(inv -> {
+        inv.getArgument(2, FilterChain.class)
+           .doFilter(inv.getArgument(0, ServletRequest.class),
+                     inv.getArgument(1, ServletResponse.class));
+        return null;
+    }).when(jwtAuthFilter).doFilter(any(), any(), any());
+}
+```
+
+Security beans ที่ต้อง mock ใน controller test ทุกไฟล์:
+
+```java
+@MockitoBean JwtAuthFilter jwtAuthFilter;
+@MockitoBean JwtService jwtService;
+@MockitoBean UserService userService;
+@MockitoBean PasswordEncoder passwordEncoder;
+```
+
+ใช้ `@WithMockUser` บน test method ที่ต้องการ authenticated context
+
+## Deploy Plan (planned, not implemented)
+
+- Jenkins อยู่บนเครื่องแยก (same network)
+- GitHub webhook trigger Jenkins เมื่อ merge เข้า `deploy` branch
+- Branch strategy: `main` = dev, `deploy` = production trigger
+- พิจารณา k8s ในอนาคต — ถ้าไป k8s จะต้องสร้าง Dockerfile และเปลี่ยน approach จาก artifact deploy เป็น container image
 
 ## Docker
 

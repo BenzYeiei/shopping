@@ -1,7 +1,8 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { ProductService, ProductItem } from '../product/product.service';
+import { ProductService } from '../product/product.service';
+import { ProductItem } from '../product/product.model';
 
 @Component({
   selector: 'app-home',

@@ -92,6 +92,14 @@ public class ProductService {
         return code;
     }
 
+    public void setActive(Long id, Boolean active) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Product not found: " + id));
+        product.setActiveFlag(active);
+        updateTool.stamp(product);
+        productRepository.save(product);
+    }
+
     private ProductResponse toResponse(Product product) {
         return ProductResponse.builder()
                 .id(product.getId())
@@ -102,6 +110,7 @@ public class ProductService {
                 .stock(product.getStock())
                 .imageUrl(product.getImageUrl())
                 .category(product.getCategory() != null ? toCategoryResponse(product.getCategory()) : null)
+                .activeFlag(product.getActiveFlag())
                 .build();
     }
 

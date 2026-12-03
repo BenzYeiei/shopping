@@ -38,6 +38,12 @@ public class ProductController {
         productService.update(id, request);
     }
 
+    @PatchMapping("/{id}/active")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setActive(@PathVariable Long id, @RequestBody Boolean active) {
+        productService.setActive(id, active);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {

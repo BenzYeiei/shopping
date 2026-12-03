@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 
+
 @Component({
   selector: 'app-sign-in',
   imports: [ReactiveFormsModule, RouterLink],
@@ -10,7 +11,7 @@ import { AuthService } from '../auth.service';
 })
 export class SignInComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  protected authService = inject(AuthService);
   private router = inject(Router);
 
   form = this.fb.group({
@@ -35,6 +36,7 @@ export class SignInComponent {
       next: (res) => {
         localStorage.setItem('token', res.token);
         if (res.roleId != null) localStorage.setItem('roleId', String(res.roleId));
+        this.authService.sessionExpired.set(false);
         this.router.navigate(['/']);
       },
       error: () => {

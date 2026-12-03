@@ -17,4 +17,5 @@ public class ProductResponse {
     private Integer stock;
     private String imageUrl;
     private CategoryResponse category;
+    private Boolean activeFlag;
 }

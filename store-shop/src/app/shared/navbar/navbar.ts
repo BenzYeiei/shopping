@@ -3,7 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, switchMap, of } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
-import { ProductService, CategoryItem } from '../../product/product.service';
+import { ProductService } from '../../product/product.service';
+import { CategoryItem } from '../../product/product.model';
 import { ImageService, ImageResponse } from '../../image/image.service';
 
 @Component({
