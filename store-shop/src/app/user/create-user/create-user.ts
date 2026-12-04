@@ -13,15 +13,15 @@ export class CreateUserComponent {
   private userService = inject(UserService);
 
   roles = [
-    { id: 1, name: 'User' },
-    { id: 3, name: 'Customer' },
+    { name: 'USER', label: 'User' },
+    { name: 'CUSTOMER', label: 'Customer' },
   ];
 
   form = this.fb.group({
     username: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    roleId: [3, Validators.required],
+    temporaryPassword: ['', [Validators.required, Validators.minLength(6)]],
+    roleName: ['CUSTOMER', Validators.required],
   });
 
   error = signal('');
@@ -38,12 +38,12 @@ export class CreateUserComponent {
     this.loading.set(true);
     this.error.set('');
     this.success.set(false);
-    const { username, email, password, roleId } = this.form.value;
-    this.userService.create(username!, email!, password!, roleId!).subscribe({
+    const { username, email, temporaryPassword, roleName } = this.form.value;
+    this.userService.create(username!, email!, temporaryPassword!, roleName!).subscribe({
       next: () => {
         this.success.set(true);
         this.loading.set(false);
-        this.form.reset({ roleId: 3 });
+        this.form.reset({ roleName: 'CUSTOMER' });
       },
       error: () => {
         this.error.set('Failed to create user. Please try again.');

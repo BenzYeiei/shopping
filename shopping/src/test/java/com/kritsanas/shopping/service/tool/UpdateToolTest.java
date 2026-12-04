@@ -44,7 +44,7 @@ class UpdateToolTest {
     void stamp_setsUpdatedDateAndUpdatedBy() {
         User user = new User();
         user.setId(2L);
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.of(user));
 
         Product product = new Product();
         updateTool.stamp(product);
@@ -55,7 +55,7 @@ class UpdateToolTest {
 
     @Test
     void stamp_setsUpdatedByNull_whenUserNotFound() {
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.empty());
 
         Product product = new Product();
         updateTool.stamp(product);
@@ -66,7 +66,7 @@ class UpdateToolTest {
 
     @Test
     void stamp_doesNotTouchActiveFlag() {
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.empty());
 
         Product product = new Product();
         product.setActiveFlag(true);

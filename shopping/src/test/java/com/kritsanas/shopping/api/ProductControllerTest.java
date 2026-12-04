@@ -1,32 +1,25 @@
 package com.kritsanas.shopping.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.kritsanas.shopping.config.JwtAuthFilter;
 import com.kritsanas.shopping.dto.request.ProductRequest;
 import com.kritsanas.shopping.dto.response.CategoryResponse;
 import com.kritsanas.shopping.dto.response.ProductResponse;
-import com.kritsanas.shopping.service.JwtService;
 import com.kritsanas.shopping.service.ProductService;
-import com.kritsanas.shopping.service.UserService;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletRequest;
-import jakarta.servlet.ServletResponse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration;
+import org.springframework.boot.security.oauth2.server.resource.autoconfigure.web.OAuth2ResourceServerWebSecurityAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -34,29 +27,17 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(ProductController.class)
+@WebMvcTest(value = ProductController.class, excludeAutoConfiguration = {
+    OAuth2ResourceServerAutoConfiguration.class,
+    OAuth2ResourceServerWebSecurityAutoConfiguration.class
+})
 class ProductControllerTest {
 
     @Autowired MockMvc mockMvc;
-
-    @MockitoBean ProductService productService;
-    @MockitoBean JwtAuthFilter jwtAuthFilter;
-    @MockitoBean JwtService jwtService;
-    @MockitoBean UserService userService;
-    @MockitoBean PasswordEncoder passwordEncoder;
-
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @BeforeEach
-    void setUp() throws Exception {
-        // mock filter ต้อง pass request ต่อไปยัง controller
-        doAnswer(inv -> {
-            inv.getArgument(2, FilterChain.class)
-               .doFilter(inv.getArgument(0, ServletRequest.class),
-                         inv.getArgument(1, ServletResponse.class));
-            return null;
-        }).when(jwtAuthFilter).doFilter(any(), any(), any());
-    }
+    @MockitoBean ProductService productService;
+    @MockitoBean JwtDecoder jwtDecoder;
 
     // --- GET /v1/products ---
 

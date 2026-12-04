@@ -1,14 +1,10 @@
-import { inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { keycloak } from './keycloak';
 
 export const guestGuard = () => {
   const router = inject(Router);
-  const platformId = inject(PLATFORM_ID);
-
-  if (!isPlatformBrowser(platformId)) return true;
-
-  if (localStorage.getItem('token')) {
+  if (keycloak.authenticated) {
     router.navigate(['/']);
     return false;
   }

@@ -227,6 +227,7 @@ class ProductServiceTest {
         p.setId(id);
         p.setCode(code);
         p.setName(name);
+        p.setActiveFlag(true);
         return p;
     }
 

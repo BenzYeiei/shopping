@@ -44,7 +44,7 @@ class CreateToolTest {
     void stamp_setsActiveFlagTrueAndAuditFields() {
         User user = new User();
         user.setId(1L);
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.of(user));
 
         Product product = new Product();
         createTool.stamp(product);
@@ -56,7 +56,7 @@ class CreateToolTest {
 
     @Test
     void stamp_setsCreatedByNull_whenUserNotFound() {
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.empty());
 
         Product product = new Product();
         createTool.stamp(product);

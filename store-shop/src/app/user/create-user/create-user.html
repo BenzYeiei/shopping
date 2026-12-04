@@ -9,7 +9,7 @@
 
     @if (success()) {
       <div class="mb-5 px-4 py-3 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm">
-        สร้าง user สำเร็จ
+        สร้าง user สำเร็จ — user จะถูกบังคับตั้ง password ใหม่ตอน login ครั้งแรก
       </div>
     }
 
@@ -49,19 +49,19 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+        <label class="block text-sm font-medium text-gray-700 mb-1.5">Temporary Password</label>
         <input
-          formControlName="password"
+          formControlName="temporaryPassword"
           type="password"
           placeholder="At least 6 characters"
           class="w-full px-3.5 py-2.5 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-          [class.border-red-400]="f['password'].invalid && f['password'].touched"
-          [class.border-gray-300]="!(f['password'].invalid && f['password'].touched)"
+          [class.border-red-400]="f['temporaryPassword'].invalid && f['temporaryPassword'].touched"
+          [class.border-gray-300]="!(f['temporaryPassword'].invalid && f['temporaryPassword'].touched)"
         />
-        @if (f['password'].touched) {
-          @if (f['password'].hasError('required')) {
+        @if (f['temporaryPassword'].touched) {
+          @if (f['temporaryPassword'].hasError('required')) {
             <p class="text-xs text-red-500 mt-1">Password is required</p>
-          } @else if (f['password'].hasError('minlength')) {
+          } @else if (f['temporaryPassword'].hasError('minlength')) {
             <p class="text-xs text-red-500 mt-1">Password must be at least 6 characters</p>
           }
         }
@@ -70,11 +70,11 @@
       <div>
         <label class="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
         <select
-          formControlName="roleId"
+          formControlName="roleName"
           class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white"
         >
-          @for (role of roles; track role.id) {
-            <option [value]="role.id">{{ role.name }}</option>
+          @for (role of roles; track role.name) {
+            <option [value]="role.name">{{ role.label }}</option>
           }
         </select>
       </div>

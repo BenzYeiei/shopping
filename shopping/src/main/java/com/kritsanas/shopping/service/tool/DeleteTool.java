@@ -15,8 +15,8 @@ public class DeleteTool {
     private final UserRepository userRepository;
 
     public void stamp(BaseModel model) {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        Long userId = userRepository.findByUsername(username)
+        String keycloakId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Long userId = userRepository.findByKeycloakId(keycloakId)
                 .map(u -> u.getId())
                 .orElse(null);
 

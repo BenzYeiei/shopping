@@ -6,7 +6,7 @@ import lombok.Data;
 public class UserRequest {
 
     private String username;
-    private String password;
     private String email;
-    private Long roleId;
+    private String roleName;
+    private String temporaryPassword;
 }

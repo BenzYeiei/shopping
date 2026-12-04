@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 export class UserService {
   private http = inject(HttpClient);
 
-  create(username: string, email: string, password: string, roleId: number) {
-    return this.http.post('/v1/users', { username, email, password, roleId });
+  create(username: string, email: string, temporaryPassword: string, roleName: string) {
+    return this.http.post('/v1/users', { username, email, temporaryPassword, roleName });
   }
 }

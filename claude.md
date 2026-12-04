@@ -82,77 +82,131 @@ chmod +x server.sh    # ให้สิทธิ์ครั้งแรกค�
 
 Lombok annotation processing is explicitly configured in `maven-compiler-plugin` for both `compile` and `test-compile` phases.
 
+## Keycloak
+
+**Version:** 26 · **URL (dev):** `http://localhost:8180` · **Realm:** `Shopping` (capital S)
+
+| Item | Value |
+|---|---|
+| Admin console | `http://localhost:8180/admin` — `admin` / `admin` |
+| Client | `shopping-angular` (Public, PKCE Authorization Code Flow) |
+| Realm roles | `USER`, `ADMIN`, `CUSTOMER` |
+| Login theme | `shopping` (custom FreeMarker templates in `keycloak-themes/`) |
+
+**Auth flow (Angular → Spring Boot):**
+1. `keycloak.init({ pkceMethod: 'S256' })` — ใน `provideAppInitializer` ก่อน bootstrap
+2. ถ้า `authenticated` → POST `/auth/me` เพื่อ sync user ลง local DB (upsert by `keycloakId`)
+3. ทุก HTTP request แนบ `Authorization: Bearer <token>` ผ่าน `authInterceptor`
+4. Spring Boot validate JWT via JWKS (issuer-uri) แล้วแปลง realm roles ผ่าน `KeycloakJwtConverter`
+
+**keycloak.ts (Angular):**
+```typescript
+export const keycloak = new Keycloak({
+  url: 'http://localhost:8180',
+  realm: 'Shopping',
+  clientId: 'shopping-angular',
+});
+```
+
+**User migration** — `shopping/migrate-users.ps1` ย้าย user จาก PostgreSQL เข้า Keycloak พร้อม bcrypt hash:
+```powershell
+# รันจาก shopping/ directory
+.\migrate-users.ps1
+```
+Script filter `WHERE keycloak_id IS NULL` → idempotent, รันซ้ำได้ปลอดภัย
+
 ## Role System
 
-| roleId | Name | สิทธิ์ |
-|---|---|---|
-| 1 | USER | admin-level — เห็น Orders, Sale, Create Product |
-| 2 | ADMIN | super admin — ทุกอย่างของ role=1 + Create User |
-| 3 | CUSTOMER | ดูได้เฉพาะ Home และ Product Detail |
+| Role name | สิทธิ์ |
+|---|---|
+| `USER` | admin-level — เห็น Orders, Sale, Create Product |
+| `ADMIN` | super admin — ทุกอย่างของ USER + Create User |
+| `CUSTOMER` | ดูได้เฉพาะ Home และ Product Detail |
 
-DataInitializer insert role ตามลำดับ → id 1=USER, 2=ADMIN, 3=CUSTOMER
+Roles เป็น **Keycloak realm roles** — ไม่ใช่ DB roleId อีกต่อไป
 
 **Angular AuthService:**
-- `isAdmin()` → `roleId === 1 || roleId === 2`
-- `isSuperAdmin()` → `roleId === 2`
+- `isAdmin()` → `keycloak.hasRealmRole('USER') || keycloak.hasRealmRole('ADMIN')`
+- `isSuperAdmin()` → `keycloak.hasRealmRole('ADMIN')`
 
 **Angular Route Guards:**
 | Guard | ไฟล์ | เงื่อนไข | ใช้กับ route |
 |---|---|---|---|
 | `authGuard` | `auth/auth.guard.ts` | login แล้ว | home, product detail |
-| `staffGuard` | `auth/staff.guard.ts` | `isAdmin()` (role 1,2) | orders, sale |
-| `adminGuard` | `auth/admin.guard.ts` | `isSuperAdmin()` (role 2) | users/create |
+| `staffGuard` | `auth/staff.guard.ts` | `isAdmin()` (USER หรือ ADMIN) | orders, sale |
+| `adminGuard` | `auth/admin.guard.ts` | `isSuperAdmin()` (ADMIN เท่านั้น) | users/create |
 | `guestGuard` | `auth/guest.guard.ts` | ไม่ได้ login | sign-in, sign-up |
 
-**Backend Security (SecurityConfig):**
+**Backend Security (SecurityConfig — OAuth2 Resource Server):**
 | Endpoint | สิทธิ์ |
 |---|---|
-| `POST /auth/register` | public — สร้างได้เฉพาะ customer (roleId=3 ถูก force) |
-| `POST /v1/users` | `ROLE_ADMIN` เท่านั้น (role=2) |
+| `POST /auth/me` | authenticated — sync Keycloak user → local DB |
+| `POST /v1/users` | `ROLE_ADMIN` เท่านั้น — สร้าง user ใน Keycloak + DB |
 | `GET /v1/images/**` | public |
-| `/auth/**` | public |
 | ทุก endpoint อื่น | authenticated |
+
+Spring Boot validate JWT โดย fetch JWKS จาก `issuer-uri` อัตโนมัติ — ไม่มี `JwtAuthFilter` อีกต่อไป
+Roles อ่านจาก `realm_access.roles` ใน JWT claim ผ่าน `KeycloakJwtConverter`
 
 ## Architecture
 
 ```
 (root)/
-├── docker-compose.yml
+├── docker-compose.yml                       # postgres + pgadmin + keycloak
+├── keycloak-themes/shopping/login/          # custom Keycloak login UI (FreeMarker)
+│   ├── theme.properties                     # parent=keycloak, styles=styles.css
+│   ├── login.ftl                            # sign-in page
+│   ├── login-update-password.ftl            # change-password page (AIA + required action)
+│   └── resources/css/styles.css            # theme stylesheet (ใช้สำหรับ PatternFly pages)
 ├── nginx/
 │   ├── nginx.conf                           # nginx config
 │   └── nginx.ps1                            # Windows: start/stop/reload/deploy nginx
-├── store-shop/                              # Angular frontend
+├── store-shop/                              # Angular frontend (keycloak-js PKCE flow)
 │   ├── proxy.conf.json                      # dev proxy (/v1, /auth → localhost:8080)
 │   └── src/app/
-│       ├── auth/                            # guards + sign-in/sign-up + auth.service
+│       ├── app.config.ts                    # provideAppInitializer: keycloak.init + /auth/me sync
+│       ├── auth/
+│       │   ├── keycloak.ts                  # Keycloak instance (url, realm=Shopping, clientId)
+│       │   ├── auth.service.ts              # login/logout/changePassword/isAdmin/isSuperAdmin
+│       │   ├── auth.interceptor.ts          # แนบ Bearer token; updateToken(30) ก่อนทุก request
 │       │   ├── auth.guard.ts                # login แล้ว
-│       │   ├── staff.guard.ts               # isAdmin() — role 1,2
-│       │   ├── admin.guard.ts               # isSuperAdmin() — role 2 only
-│       │   └── guest.guard.ts               # ไม่ได้ login
+│       │   ├── staff.guard.ts               # isAdmin() — USER หรือ ADMIN role
+│       │   ├── admin.guard.ts               # isSuperAdmin() — ADMIN role only
+│       │   ├── guest.guard.ts               # ไม่ได้ login
+│       │   ├── sign-in/                     # redirect ไป keycloak.login() — ไม่มี form เอง
+│       │   └── sign-up/                     # redirect ไป keycloak.register()
 │       ├── home/                            # product list + search + category filter
 │       ├── product/product-detail/          # product detail
 │       ├── order/                           # order-list + order-detail
 │       ├── sale/                            # sale POS page
-│       ├── user/create-user/                # admin-only create user page
-│       └── shared/navbar/                   # navbar component
-└── shopping/                                # Spring Boot backend
+│       ├── user/create-user/                # ADMIN-only — POST /v1/users → Keycloak + DB
+│       └── shared/navbar/                   # navbar + Change Password button
+└── shopping/                                # Spring Boot backend (OAuth2 Resource Server)
     ├── pom.xml
-    ├── server.ps1                           # Windows: start/stop/log server (stop kills all PIDs on :8080)
+    ├── migrate-users.ps1                    # ย้าย PostgreSQL users → Keycloak (bcrypt, roles)
+    ├── server.ps1                           # Windows: start/stop/log server
     ├── server.sh                            # Linux: start/stop/log server
     ├── logs/                                # สร้างอัตโนมัติตอน start (gitignored)
-    │   ├── app.log                          # log ปัจจุบัน
-    │   └── app.pid                          # PID ของ process ที่รันอยู่
+    │   ├── app.log
+    │   └── app.pid
     └── src/main/java/com/kritsanas/shopping/
-        ├── api/                             # REST controllers
-        ├── config/                          # Security, JWT filter, DataInitializer
-        ├── dto/request|response/            # DTOs
-        ├── jpa/                             # Spring Data repositories
-        ├── model/                           # JPA entities (extends BaseModel)
+        ├── api/
+        │   ├── AuthController.java          # POST /auth/me — sync Keycloak → local DB
+        │   └── UserController.java          # POST /v1/users (ROLE_ADMIN)
+        ├── config/
+        │   ├── SecurityConfig.java          # OAuth2 Resource Server + KeycloakJwtConverter
+        │   ├── KeycloakJwtConverter.java    # แปลง realm_access.roles → ROLE_* authorities
+        │   └── KeycloakAdminProperties.java # @ConfigurationProperties prefix=keycloak.admin
+        ├── dto/request|response/
+        ├── jpa/
+        ├── model/
         │   ├── common/BaseModel.java        # id, activeFlag, createdBy/Date, updatedBy/Date
-        │   ├── user/, role/, product/
-        │   ├── order/Order.java             # orders table — code, totalAmount, totalQuantity, confirmed
+        │   ├── user/User.java               # keycloakId (unique), username, email — ไม่มี password/role
+        │   ├── product/
+        │   ├── order/Order.java             # orders — code, totalAmount, totalQuantity, confirmed
         │   └── order/OrderDetail.java       # order_details — quantity, unitPrice, subtotal
         └── service/
+            ├── UserService.java             # syncFromKeycloak + create (Keycloak Admin API)
             ├── tool/CreateTool.java         # stamp BaseModel fields จาก SecurityContextHolder
             ├── tool/UpdateTool.java
             ├── tool/DeleteTool.java
@@ -258,29 +312,17 @@ Mock repository + tool beans ทั้งหมด ไม่โหลด Spring 
 
 **Controller** (`@WebMvcTest`)
 
-`JwtAuthFilter` เป็น `@Component` ที่ถูก scan และถูกใส่ใน security filter chain — ถ้าไม่ configure ให้ pass through จะไม่มี request ถึง controller เลย:
+Security ตอนนี้ใช้ OAuth2 Resource Server — ไม่มี `JwtAuthFilter` อีกต่อไป ต้อง mock `JwtDecoder` แทนเพื่อให้ `@WithMockUser` ทำงานได้:
 
 ```java
-@MockitoBean JwtAuthFilter jwtAuthFilter;
-// จำเป็น: mock ต้อง pass request ต่อ ไม่งั้น handler = null
-@BeforeEach
-void setUp() throws Exception {
-    doAnswer(inv -> {
-        inv.getArgument(2, FilterChain.class)
-           .doFilter(inv.getArgument(0, ServletRequest.class),
-                     inv.getArgument(1, ServletResponse.class));
-        return null;
-    }).when(jwtAuthFilter).doFilter(any(), any(), any());
-}
+@MockitoBean JwtDecoder jwtDecoder;   // ป้องกัน Spring พยายาม fetch JWKS จาก Keycloak ตอน test
 ```
 
-Security beans ที่ต้อง mock ใน controller test ทุกไฟล์:
+Security beans ที่ต้อง mock ใน controller test:
 
 ```java
-@MockitoBean JwtAuthFilter jwtAuthFilter;
-@MockitoBean JwtService jwtService;
+@MockitoBean JwtDecoder jwtDecoder;
 @MockitoBean UserService userService;
-@MockitoBean PasswordEncoder passwordEncoder;
 ```
 
 ใช้ `@WithMockUser` บน test method ที่ต้องการ authenticated context
@@ -355,7 +397,7 @@ function makeToken(expOffsetMs: number): string {
 ## Docker
 
 ```bash
-docker compose up -d    # start postgres + pgadmin
+docker compose up -d    # start postgres + pgadmin + keycloak
 docker compose down     # stop
 ```
 
@@ -363,14 +405,30 @@ docker compose down     # stop
 |---|---|---|
 | PostgreSQL | `localhost:5432` | `shopping` / `shopping` |
 | pgAdmin 4 | `http://localhost:5050` | `admin@shopping.com` / `admin` |
+| Keycloak | `http://localhost:8180` | `admin` / `admin` |
 
-PostgreSQL data is stored in `./postgres/` (bind mount to `/var/lib/postgresql`). PostgreSQL 18+ requires mounting at `/var/lib/postgresql` (not `/var/lib/postgresql/data`) so the engine manages its own subdirectory.
+PostgreSQL data: `./postgres/` (bind mount `/var/lib/postgresql`). PostgreSQL 18+ requires mounting at `/var/lib/postgresql` (ไม่ใช่ `/var/lib/postgresql/data`).
 
-**Database configuration** — add to `application.yaml` before first run:
+Keycloak data: `./keycloak/` — custom theme mount: `./keycloak-themes/shopping` → `/opt/keycloak/themes/shopping`
+
+**application.yaml** (Keycloak + DB):
 ```yaml
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/shopping
     username: shopping
     password: shopping
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/Shopping
+
+keycloak:
+  admin:
+    url: http://localhost:8180
+    realm: Shopping
+    client-id: admin-cli
+    username: admin
+    password: admin
 ```

@@ -5,7 +5,6 @@ import com.kritsanas.shopping.dto.response.CategoryResponse;
 import com.kritsanas.shopping.dto.response.ProductResponse;
 import com.kritsanas.shopping.jpa.CategoryRepository;
 import com.kritsanas.shopping.jpa.ProductRepository;
-import com.kritsanas.shopping.jpa.UserRepository;
 import com.kritsanas.shopping.model.category.Category;
 import com.kritsanas.shopping.model.product.Product;
 import com.kritsanas.shopping.service.tool.CreateTool;
@@ -28,7 +27,6 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
-    private final UserRepository userRepository;
     private final CreateTool createTool;
     private final UpdateTool updateTool;
     private final DeleteTool deleteTool;
@@ -137,8 +135,7 @@ public class ProductService {
     private boolean isAdmin() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) return false;
-        return userRepository.findByUsername(auth.getName())
-                .map(u -> u.getRole() != null && (u.getRole().getId() == 1L || u.getRole().getId() == 2L))
-                .orElse(false);
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_USER") || a.getAuthority().equals("ROLE_ADMIN"));
     }
 }

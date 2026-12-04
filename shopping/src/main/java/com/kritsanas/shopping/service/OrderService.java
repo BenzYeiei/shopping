@@ -57,7 +57,7 @@ public class OrderService {
 
     public OrderResponse create(OrderRequest request) {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        User user = userRepository.findByUsername(auth.getName())
+        User user = userRepository.findByKeycloakId(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found: " + auth.getName()));
         Order order = Order.builder()
                 .code(generateCode())
@@ -98,9 +98,8 @@ public class OrderService {
     private boolean isCustomer() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) return false;
-        return userRepository.findByUsername(auth.getName())
-                .map(u -> u.getRole() != null && u.getRole().getId() == 3L)
-                .orElse(false);
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER"));
     }
 
     private User findUser(Long userId) {

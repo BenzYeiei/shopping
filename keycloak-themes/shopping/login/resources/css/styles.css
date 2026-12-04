@@ -1,0 +1,159 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* reset Keycloak background image */
+html.login-pf,
+.login-pf body,
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #111827;
+  min-height: 100vh;
+}
+
+/* ── page: center card ── */
+.login-pf-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2.5rem 1.5rem;
+}
+
+/* ── hide realm header ── */
+.login-pf-page-header { display: none; }
+
+/* ── card — matches create-user: rounded-2xl border border-gray-200 shadow-sm p-8 ── */
+.card-pf {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0,0,0,.05);
+  padding: 2rem;
+  width: 100%;
+  max-width: 32rem;
+}
+
+/* ── brand: text-xl font-bold text-gray-900 ── */
+.login-pf-header::before {
+  content: 'Store Shop';
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+/* ── subtitle: text-gray-500 text-sm mb-7 ── */
+#kc-page-title {
+  font-size: 0.875rem !important;
+  font-weight: 400 !important;
+  color: #6b7280 !important;
+  margin: 0 0 1.75rem !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+/* ── alerts ── */
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
+}
+.alert-error   { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+.alert-warning { background: #fffbeb; border: 1px solid #fde68a; color: #d97706; }
+.alert-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; }
+.alert-info    { background: #eff6ff; border: 1px solid #bfdbfe; color: #2563eb; }
+.kc-feedback-text { display: none; }
+
+/* ── form groups ── */
+.form-group { margin-bottom: 1rem; }
+.form-group.login-pf-settings { margin-bottom: 0; }
+
+/* ── labels: text-sm font-medium text-gray-700 ── */
+.pf-c-form__label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.375rem;
+}
+
+/* ── inputs: px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm ── */
+.pf-c-form-control {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  color: #111827;
+  background: #ffffff;
+  outline: none;
+  font-family: inherit;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pf-c-form-control:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99,102,241,.2);
+}
+
+/* ── password input + show/hide button ── */
+.pf-c-input-group {
+  display: flex;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.pf-c-input-group:focus-within {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99,102,241,.2);
+}
+.pf-c-input-group .pf-c-form-control {
+  border: none;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.pf-c-button.pf-m-control {
+  background: #f9fafb;
+  border: none;
+  border-left: 1px solid #d1d5db;
+  padding: 0 0.75rem;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: background .15s;
+}
+.pf-c-button.pf-m-control:hover { background: #f3f4f6; color: #374151; }
+
+/* ── submit: w-full bg-indigo-600 text-white py-2.5 rounded-lg text-sm font-medium ── */
+#kc-login {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 1rem;
+  background: #4f46e5;
+  color: #ffffff;
+  border: none;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .15s;
+  font-family: inherit;
+  margin-top: 0.5rem;
+}
+#kc-login:hover   { background: #4338ca; }
+#kc-login:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── forgot password ── */
+#kc-forgot-password {
+  font-size: 0.8125rem;
+  color: #4f46e5;
+  text-decoration: none;
+}
+#kc-forgot-password:hover { text-decoration: underline; }
+
+/* ── hide registration ── */
+#kc-registration, #kc-registration-container { display: none; }

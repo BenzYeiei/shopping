@@ -16,8 +16,8 @@ public class CreateTool {
 
     public void stamp(BaseModel model) {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        String username = (auth != null) ? auth.getName() : null;
-        Long userId = (username != null) ? userRepository.findByUsername(username)
+        String keycloakId = (auth != null) ? auth.getName() : null;
+        Long userId = (keycloakId != null) ? userRepository.findByKeycloakId(keycloakId)
                 .map(u -> u.getId())
                 .orElse(null) : null;
 

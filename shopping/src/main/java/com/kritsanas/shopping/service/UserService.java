@@ -1,44 +1,47 @@
 package com.kritsanas.shopping.service;
 
+import com.kritsanas.shopping.config.KeycloakAdminProperties;
 import com.kritsanas.shopping.dto.request.UserRequest;
-import com.kritsanas.shopping.dto.response.RoleResponse;
 import com.kritsanas.shopping.dto.response.UserResponse;
-import com.kritsanas.shopping.jpa.RoleRepository;
 import com.kritsanas.shopping.jpa.UserRepository;
-import com.kritsanas.shopping.model.role.Role;
 import com.kritsanas.shopping.model.user.User;
 import com.kritsanas.shopping.service.tool.CreateTool;
-import com.kritsanas.shopping.service.tool.UpdateTool;
 import com.kritsanas.shopping.service.tool.DeleteTool;
+import com.kritsanas.shopping.service.tool.UpdateTool;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class UserService implements UserDetailsService {
+public class UserService {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
     private final CreateTool createTool;
     private final UpdateTool updateTool;
     private final DeleteTool deleteTool;
+    private final KeycloakAdminProperties keycloakAdmin;
+    private final RestClient restClient = RestClient.create();
 
-    @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        return userRepository.findByUsername(username)
-                .map(user -> org.springframework.security.core.userdetails.User.builder()
-                        .username(user.getUsername())
-                        .password(user.getPassword())
-                        .roles(user.getRole() != null ? user.getRole().getName() : "USER")
-                        .build())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+    public UserResponse syncFromKeycloak(String keycloakId, String username, String email) {
+        return userRepository.findByKeycloakId(keycloakId)
+                .map(this::toResponse)
+                .orElseGet(() -> {
+                    User user = User.builder()
+                            .keycloakId(keycloakId)
+                            .username(username)
+                            .email(email)
+                            .activeFlag(true)
+                            .createdDate(LocalDateTime.now())
+                            .build();
+                    return toResponse(userRepository.save(user));
+                });
     }
 
     public List<UserResponse> readAll() {
@@ -48,25 +51,22 @@ public class UserService implements UserDetailsService {
     }
 
     public UserResponse readOne(Long id) {
-        User user = userRepository.findById(id)
+        return userRepository.findById(id)
+                .map(this::toResponse)
                 .orElseThrow(() -> new RuntimeException("User not found: " + id));
-        return toResponse(user);
     }
 
     public void create(UserRequest request) {
-        User user = toModel(request);
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        createTool.stamp(user);
-        userRepository.save(user);
+        String adminToken = getAdminToken();
+        String keycloakId = createKeycloakUser(adminToken, request);
+        assignRole(adminToken, keycloakId, request.getRoleName());
     }
 
     public void update(Long id, UserRequest request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found: " + id));
         user.setUsername(request.getUsername());
-        user.setPassword(request.getPassword());
         user.setEmail(request.getEmail());
-        user.setRole(findRole(request.getRoleId()));
         updateTool.stamp(user);
         userRepository.save(user);
     }
@@ -78,40 +78,76 @@ public class UserService implements UserDetailsService {
         userRepository.save(user);
     }
 
-    private User toModel(UserRequest request) {
-        return User.builder()
-                .username(request.getUsername())
-                .password(request.getPassword())
-                .email(request.getEmail())
-                .role(findRole(request.getRoleId()))
-                .build();
+    private String getAdminToken() {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("grant_type", "password");
+        form.add("client_id", keycloakAdmin.getClientId());
+        form.add("username", keycloakAdmin.getUsername());
+        form.add("password", keycloakAdmin.getPassword());
+
+        @SuppressWarnings("unchecked")
+        var resp = restClient.post()
+                .uri(keycloakAdmin.getUrl() + "/realms/master/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .retrieve()
+                .body(Map.class);
+
+        return (String) resp.get("access_token");
+    }
+
+    private String createKeycloakUser(String token, UserRequest request) {
+        var credential = Map.of(
+                "type", "password",
+                "value", request.getTemporaryPassword(),
+                "temporary", true
+        );
+        var body = Map.of(
+                "username", request.getUsername(),
+                "email", request.getEmail(),
+                "enabled", true,
+                "emailVerified", true,
+                "requiredActions", List.of("UPDATE_PASSWORD"),
+                "credentials", List.of(credential)
+        );
+
+        var response = restClient.post()
+                .uri(keycloakAdmin.getUrl() + "/admin/realms/" + keycloakAdmin.getRealm() + "/users")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toBodilessEntity();
+
+        String location = response.getHeaders().getFirst("Location");
+        return location.substring(location.lastIndexOf('/') + 1);
+    }
+
+    private void assignRole(String token, String keycloakId, String roleName) {
+        if (roleName == null || roleName.isBlank()) return;
+
+        @SuppressWarnings("unchecked")
+        var role = restClient.get()
+                .uri(keycloakAdmin.getUrl() + "/admin/realms/" + keycloakAdmin.getRealm() + "/roles/" + roleName)
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(Map.class);
+
+        restClient.post()
+                .uri(keycloakAdmin.getUrl() + "/admin/realms/" + keycloakAdmin.getRealm() + "/users/" + keycloakId + "/role-mappings/realm")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(List.of(role))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private UserResponse toResponse(User user) {
         return UserResponse.builder()
                 .id(user.getId())
+                .keycloakId(user.getKeycloakId())
                 .username(user.getUsername())
                 .email(user.getEmail())
-                .role(user.getRole() != null ? toRoleResponse(user.getRole()) : null)
                 .build();
-    }
-
-    private RoleResponse toRoleResponse(Role role) {
-        return RoleResponse.builder()
-                .id(role.getId())
-                .name(role.getName())
-                .description(role.getDescription())
-                .build();
-    }
-
-    public Long getRoleIdByUsername(String username) {
-        return userRepository.findByUsername(username)
-                .map(user -> user.getRole() != null ? user.getRole().getId() : null)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-    }
-
-    private Role findRole(Long roleId) {
-        return roleRepository.findById(roleId)
-                .orElseThrow(() -> new RuntimeException("Role not found: " + roleId));
     }
 }

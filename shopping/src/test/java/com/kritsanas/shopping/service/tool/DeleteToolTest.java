@@ -44,7 +44,7 @@ class DeleteToolTest {
     void stamp_setsActiveFlagFalseDeleteFlagTrueAndAuditFields() {
         User user = new User();
         user.setId(3L);
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(user));
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.of(user));
 
         Product product = new Product();
         product.setActiveFlag(true);
@@ -58,7 +58,7 @@ class DeleteToolTest {
 
     @Test
     void stamp_setsDeletedByNull_whenUserNotFound() {
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.empty());
+        when(userRepository.findByKeycloakId("admin")).thenReturn(Optional.empty());
 
         Product product = new Product();
         deleteTool.stamp(product);

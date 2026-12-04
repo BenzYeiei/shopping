@@ -15,6 +15,9 @@ shopping/logs/
 # PostgreSQL data
 postgres/
 
+# Keycloak runtime data
+keycloak/
+
 # IDEs
 .idea/
 *.iml
