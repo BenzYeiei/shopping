@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { LookupStatus } from '../shared/lookup.model';
 
 export interface OrderDetailItem {
   id: number;
@@ -27,7 +28,7 @@ export interface OrderItem {
   userId: number | null;
   username: string | null;
   items: OrderDetailItem[];
-  confirmed: boolean | null;
+  status: LookupStatus | null;
   activeFlag: boolean | null;
 }
 

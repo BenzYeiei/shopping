@@ -1,13 +1,75 @@
 <nav class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between">
-  <a routerLink="/" class="text-lg font-semibold text-indigo-600">Store Shop</a>
-
+  <!-- Left: logo + nav dropdowns -->
   <div class="flex items-center gap-6">
+    <a routerLink="/" class="text-lg font-semibold text-indigo-600">Store Shop</a>
 
     @if (authService.isAdmin()) {
-      <a routerLink="/orders" class="text-sm text-gray-600 hover:text-gray-900">Orders</a>
-      <a routerLink="/sale" class="text-sm text-gray-600 hover:text-gray-900">Sale</a>
-    }
+      <!-- POS dropdown -->
+      <div class="relative">
+        <button
+          (click)="showPosDropdown.set(!showPosDropdown())"
+          class="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+        >
+          POS
+          <svg class="w-3.5 h-3.5 transition-transform" [class.rotate-180]="showPosDropdown()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
 
+        @if (showPosDropdown()) {
+          <div class="fixed inset-0 z-10" (click)="showPosDropdown.set(false)"></div>
+          <div class="absolute left-0 top-full mt-1.5 z-20 w-36 bg-white rounded-lg border border-gray-200 shadow-lg py-1 overflow-hidden">
+            <a
+              routerLink="/orders"
+              (click)="showPosDropdown.set(false)"
+              class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
+            >Orders</a>
+            <a
+              routerLink="/sale"
+              (click)="showPosDropdown.set(false)"
+              class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
+            >Sale</a>
+          </div>
+        }
+      </div>
+
+      <!-- Purchase Orders dropdown -->
+      <div class="relative">
+        <button
+          (click)="showPoDropdown.set(!showPoDropdown())"
+          class="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
+        >
+          Purchase Orders
+          <svg class="w-3.5 h-3.5 transition-transform" [class.rotate-180]="showPoDropdown()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        </button>
+
+        @if (showPoDropdown()) {
+          <div class="fixed inset-0 z-10" (click)="showPoDropdown.set(false)"></div>
+          <div class="absolute left-0 top-full mt-1.5 z-20 w-44 bg-white rounded-lg border border-gray-200 shadow-lg py-1 overflow-hidden">
+            <a
+              routerLink="/purchase-orders"
+              (click)="showPoDropdown.set(false)"
+              class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
+            >
+              <span>รายการ PO</span>
+            </a>
+            <a
+              routerLink="/suppliers"
+              (click)="showPoDropdown.set(false)"
+              class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600"
+            >
+              <span>Suppliers</span>
+            </a>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Right: actions -->
+  <div class="flex items-center gap-6">
     @if (authService.isSuperAdmin()) {
       <a routerLink="/users/create" class="text-sm text-gray-600 hover:text-gray-900">Create User</a>
     }

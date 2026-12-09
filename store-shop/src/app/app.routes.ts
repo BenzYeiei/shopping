@@ -36,6 +36,36 @@ export const routes: Routes = [
     loadComponent: () => import('./user/create-user/create-user').then((m) => m.CreateUserComponent),
   },
   {
+    path: 'suppliers',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./supplier/supplier-list/supplier-list').then((m) => m.SupplierListComponent),
+  },
+  {
+    path: 'suppliers/create',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./supplier/supplier-form/supplier-form').then((m) => m.SupplierFormComponent),
+  },
+  {
+    path: 'suppliers/:id/edit',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./supplier/supplier-form/supplier-form').then((m) => m.SupplierFormComponent),
+  },
+  {
+    path: 'purchase-orders',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./purchase-order/purchase-order-list/purchase-order-list').then((m) => m.PurchaseOrderListComponent),
+  },
+  {
+    path: 'purchase-orders/create',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./purchase-order/purchase-order-create/purchase-order-create').then((m) => m.PurchaseOrderCreateComponent),
+  },
+  {
+    path: 'purchase-orders/:id',
+    canActivate: [staffGuard],
+    loadComponent: () => import('./purchase-order/purchase-order-detail/purchase-order-detail').then((m) => m.PurchaseOrderDetailComponent),
+  },
+  {
     path: 'sign-in',
     canActivate: [guestGuard],
     loadComponent: () => import('./auth/sign-in/sign-in').then((m) => m.SignInComponent),

@@ -15,6 +15,7 @@ import com.kritsanas.shopping.model.user.User;
 import com.kritsanas.shopping.service.tool.CreateTool;
 import com.kritsanas.shopping.service.tool.DeleteTool;
 import com.kritsanas.shopping.service.tool.UpdateTool;
+import com.kritsanas.shopping.service.LookupStatusMasterService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final OrderDetailRepository orderDetailRepository;
+    private final LookupStatusMasterService lookupService;
     private final CreateTool createTool;
     private final UpdateTool updateTool;
     private final DeleteTool deleteTool;
@@ -59,10 +61,11 @@ public class OrderService {
         var auth = SecurityContextHolder.getContext().getAuthentication();
         User user = userRepository.findByKeycloakId(auth.getName())
                 .orElseThrow(() -> new RuntimeException("User not found: " + auth.getName()));
+        String statusCode = isCustomer() ? "DRAFT" : "CONFIRMED";
         Order order = Order.builder()
                 .code(generateCode())
                 .user(user)
-                .confirmed(!isCustomer())
+                .status(lookupService.findByCodeAndGroup(statusCode, "ORDER_STATUS"))
                 .build();
         createTool.stamp(order);
         return toResponse(orderRepository.save(order));
@@ -121,7 +124,7 @@ public class OrderService {
                 .userId(order.getUser() != null ? order.getUser().getId() : null)
                 .username(order.getUser() != null ? order.getUser().getUsername() : null)
                 .items(items)
-                .confirmed(order.getConfirmed())
+                .status(lookupService.toResponse(order.getStatus()))
                 .activeFlag(order.getActiveFlag())
                 .build();
     }

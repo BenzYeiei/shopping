@@ -16,6 +16,6 @@ public class OrderResponse {
     private Long userId;
     private String username;
     private List<OrderDetailResponse> items;
-    private Boolean confirmed;
+    private LookupStatusResponse status;
     private Boolean activeFlag;
 }

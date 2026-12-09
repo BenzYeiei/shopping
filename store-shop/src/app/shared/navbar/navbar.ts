@@ -20,6 +20,8 @@ export class NavbarComponent implements OnInit {
   private imageService = inject(ImageService);
 
   showModal = signal(false);
+  showPosDropdown = signal(false);
+  showPoDropdown = signal(false);
   loading = signal(false);
   error = signal('');
   categories = signal<CategoryItem[]>([]);

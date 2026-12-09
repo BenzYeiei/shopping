@@ -33,10 +33,12 @@
                   {{ order.totalAmount != null ? ('฿' + (order.totalAmount | number: '1.2-2')) : '-' }}
                 </td>
                 <td class="px-4 py-3 text-center">
-                  @if (order.confirmed) {
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">Confirmed</span>
+                  @if (order.status?.code === 'CONFIRMED') {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">{{ order.status!.name }}</span>
+                  } @else if (order.status?.code === 'CANCELLED') {
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">{{ order.status!.name }}</span>
                   } @else {
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">Pending</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">{{ order.status?.name ?? 'รอยืนยัน' }}</span>
                   }
                 </td>
               </tr>

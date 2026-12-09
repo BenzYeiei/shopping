@@ -1,6 +1,7 @@
 package com.kritsanas.shopping.model.order;
 
 import com.kritsanas.shopping.model.common.BaseModel;
+import com.kritsanas.shopping.model.lookup.LookupStatusMaster;
 import com.kritsanas.shopping.model.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -22,8 +23,9 @@ public class Order extends BaseModel {
     @Column(name = "code", unique = true, nullable = false, length = 11)
     private String code;
 
-    @Column(name = "confirmed")
-    private Boolean confirmed;
+    @ManyToOne
+    @JoinColumn(name = "status_id")
+    private LookupStatusMaster status;
 
     @Column(name = "total_amount")
     private BigDecimal totalAmount;
