@@ -133,7 +133,7 @@ Roles เป็น **Keycloak realm roles** — ไม่ใช่ DB roleId อ
 | Guard | ไฟล์ | เงื่อนไข | ใช้กับ route |
 |---|---|---|---|
 | `authGuard` | `auth/auth.guard.ts` | login แล้ว | home, product detail |
-| `staffGuard` | `auth/staff.guard.ts` | `isAdmin()` (USER หรือ ADMIN) | orders, sale |
+| `staffGuard` | `auth/staff.guard.ts` | `isAdmin()` (USER หรือ ADMIN) | orders, sale, purchase-orders, suppliers |
 | `adminGuard` | `auth/admin.guard.ts` | `isSuperAdmin()` (ADMIN เท่านั้น) | users/create |
 | `guestGuard` | `auth/guest.guard.ts` | ไม่ได้ login | sign-in, sign-up |
 
@@ -144,6 +144,21 @@ Roles เป็น **Keycloak realm roles** — ไม่ใช่ DB roleId อ
 | `POST /v1/users` | `ROLE_ADMIN` เท่านั้น — สร้าง user ใน Keycloak + DB |
 | `GET /v1/images/**` | public |
 | ทุก endpoint อื่น | authenticated |
+
+## Lookup Status
+
+`LookupStatusMaster` เป็น self-referencing tree table เก็บสถานะทั้งหมดในระบบ — `parent` คือ group, children คือ status จริง
+
+| Group code | สมาชิก (code) | ใช้กับ |
+|---|---|---|
+| `ORDER_STATUS` | `DRAFT`, `CONFIRMED`, `CANCELLED` | `Order.status` |
+| `PO_STATUS` | `PENDING`, `PARTIAL`, `RECEIVED`, `CANCELLED` | `PurchaseOrder.status` |
+
+**Key points:**
+- `code` ไม่มี `unique` constraint — "CANCELLED" ซ้ำได้ข้ามกลุ่ม
+- ค้นหาด้วย `findByCodeAndParent_Code(code, parentCode)` เสมอ
+- Seed ผ่าน `DataInitializer implements ApplicationRunner` — idempotent (check ก่อน insert)
+- Angular ใช้ `GET /v1/lookup/{parentCode}` → `LookupStatus[]` interface ใน `shared/lookup.model.ts`
 
 Spring Boot validate JWT โดย fetch JWKS จาก `issuer-uri` อัตโนมัติ — ไม่มี `JwtAuthFilter` อีกต่อไป
 Roles อ่านจาก `realm_access.roles` ใน JWT claim ผ่าน `KeycloakJwtConverter`
@@ -177,10 +192,17 @@ Roles อ่านจาก `realm_access.roles` ใน JWT claim ผ่าน `
 │       │   └── sign-up/                     # redirect ไป keycloak.register()
 │       ├── home/                            # product list + search + category filter
 │       ├── product/product-detail/          # product detail
-│       ├── order/                           # order-list + order-detail
+│       ├── order/                           # order-list + order-detail (status badge จาก LookupStatus)
 │       ├── sale/                            # sale POS page
 │       ├── user/create-user/                # ADMIN-only — POST /v1/users → Keycloak + DB
-│       └── shared/navbar/                   # navbar + Change Password button
+│       ├── supplier/                        # supplier-list + supplier-form (create/edit)
+│       ├── purchase-order/                  # purchase-order-list + create + detail
+│       │   ├── purchase-order-list/         # ตาราง PO พร้อม status badge
+│       │   ├── purchase-order-create/       # dynamic item rows, computed total
+│       │   └── purchase-order-detail/       # forkJoin PO+receives, receive modal, receive history
+│       └── shared/
+│           ├── lookup.model.ts              # LookupStatus interface { id, code, name, sortOrder }
+│           └── navbar/                      # navbar: Store Shop | POS▾ | Purchase Orders▾ | … | Logout
 └── shopping/                                # Spring Boot backend (OAuth2 Resource Server)
     ├── pom.xml
     ├── migrate-users.ps1                    # ย้าย PostgreSQL users → Keycloak (bcrypt, roles)
@@ -192,25 +214,38 @@ Roles อ่านจาก `realm_access.roles` ใน JWT claim ผ่าน `
     └── src/main/java/com/kritsanas/shopping/
         ├── api/
         │   ├── AuthController.java          # POST /auth/me — sync Keycloak → local DB
-        │   └── UserController.java          # POST /v1/users (ROLE_ADMIN)
+        │   ├── UserController.java          # POST /v1/users (ROLE_ADMIN)
+        │   ├── LookupController.java        # GET /v1/lookup/{parentCode}
+        │   ├── SupplierController.java      # CRUD /v1/suppliers
+        │   └── PurchaseOrderController.java # CRUD /v1/purchase-orders + POST /{id}/receive + GET /{id}/receives
         ├── config/
         │   ├── SecurityConfig.java          # OAuth2 Resource Server + KeycloakJwtConverter
         │   ├── KeycloakJwtConverter.java    # แปลง realm_access.roles → ROLE_* authorities
-        │   └── KeycloakAdminProperties.java # @ConfigurationProperties prefix=keycloak.admin
+        │   ├── KeycloakAdminProperties.java # @ConfigurationProperties prefix=keycloak.admin
+        │   └── DataInitializer.java         # ApplicationRunner — seed ORDER_STATUS + PO_STATUS (idempotent)
         ├── dto/request|response/
         ├── jpa/
         ├── model/
         │   ├── common/BaseModel.java        # id, activeFlag, createdBy/Date, updatedBy/Date
         │   ├── user/User.java               # keycloakId (unique), username, email — ไม่มี password/role
+        │   ├── lookup/LookupStatusMaster.java  # self-referencing tree; code ไม่มี unique (ซ้ำข้ามกลุ่มได้)
+        │   ├── supplier/Supplier.java       # code(unique), name, contact, address, taxId, paymentTerms
         │   ├── product/
-        │   ├── order/Order.java             # orders — code, totalAmount, totalQuantity, confirmed
-        │   └── order/OrderDetail.java       # order_details — quantity, unitPrice, subtotal
+        │   ├── order/Order.java             # orders — code, totalAmount, totalQuantity, status→LookupStatusMaster
+        │   ├── order/OrderDetail.java       # order_details — quantity, unitPrice, subtotal
+        │   ├── purchase/PurchaseOrder.java  # code(unique,11), status→LookupStatusMaster, supplier, totals
+        │   ├── purchase/PurchaseOrderItem.java  # orderedQuantity, receivedQuantity, unitCost, subtotal
+        │   ├── purchase/ReceivePo.java      # code(unique,11), notes, receivedDate, FK→PurchaseOrder
+        │   └── purchase/ReceivePoItem.java  # quantityReceived, FK→ReceivePo, FK→PurchaseOrderItem
         └── service/
             ├── UserService.java             # syncFromKeycloak + create (Keycloak Admin API)
             ├── tool/CreateTool.java         # stamp BaseModel fields จาก SecurityContextHolder
             ├── tool/UpdateTool.java
             ├── tool/DeleteTool.java
-            ├── OrderService.java            # confirmed=false ถ้า customer สร้าง
+            ├── LookupStatusMasterService.java  # getByParentCode, findByCodeAndGroup, toResponse
+            ├── SupplierService.java         # CRUD supplier
+            ├── PurchaseOrderService.java    # create, receive (@Transactional: ReceivePo+items, stock+=, recalc status)
+            ├── OrderService.java            # status ใช้ LookupStatus แทน confirmed boolean
             └── OrderDetailService.java      # deduct stock + recalculate order totals
 ```
 
